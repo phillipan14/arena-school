@@ -70,7 +70,7 @@ def recolor(s):
 def targets():
     css = ['styles.css', 'riso-theme.css', 'mobile.css', 'newsletter.css'] + sorted(glob.glob('css/*.css')) + sorted(glob.glob('phone/*.css'))
     html = [f for f in subprocess.run(['git', 'ls-files', '*.html'], cwd=ROOT, capture_output=True, text=True).stdout.split()
-            if not re.match(r'(decks|talks|review)/', f)]
+            if not re.match(r'(decks|talks|review|kits)/', f)]
     return css + html
 
 

@@ -11,7 +11,7 @@ import sys
 from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP = {'decks', 'talks', 'node_modules', '.git', '.ds-sync', '.design-sync', 'case-study-examples', 'review'}
+SKIP = {'decks', 'talks', 'node_modules', '.git', '.ds-sync', '.design-sync', 'case-study-examples', 'review', 'kits'}
 ATTR = re.compile(r'\s(?:href|src)="([^"]+)"')
 # script hooks, not targets: newsletter.js opens the signup sheet on #nl, phone.js opens the menu on #ph-menu
 RUNTIME = {'#nl', '#ph-menu'}

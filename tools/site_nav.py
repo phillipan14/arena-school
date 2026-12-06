@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP = ('decks', 'talks', 'card', 'partials', 'node_modules')
+SKIP = ('decks', 'talks', 'card', 'partials', 'node_modules', 'kits')
 NAV_RX = re.compile(r'(?s)<nav class="nav" id="nav">.*?</nav>')
 FOOT_RX = re.compile(r'(?s)<footer class="footer">.*?</footer>')
 # talks/ pages keep their own layouts, except these, which use the site header and footer

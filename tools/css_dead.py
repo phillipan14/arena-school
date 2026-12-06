@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP = {'decks', 'talks', 'node_modules', '.git', '.ds-sync', '.design-sync'}
+SKIP = {'decks', 'talks', 'node_modules', '.git', '.ds-sync', '.design-sync', 'kits'}
 
 
 def corpus():

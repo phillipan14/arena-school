@@ -95,7 +95,7 @@ if __name__ == '__main__':
                 if not check:
                     open(p, 'w', encoding='utf-8').write(t)
     for d, dirs, files in os.walk(ROOT):
-        dirs[:] = [x for x in dirs if x not in ('decks', 'talks', '.git', 'node_modules') and not x.startswith('.')]
+        dirs[:] = [x for x in dirs if x not in ('decks', 'talks', '.git', 'node_modules', 'kits') and not x.startswith('.')]
         for f in files:
             if f.endswith('.html'):
                 p = os.path.join(d, f)
@@ -109,7 +109,7 @@ if __name__ == '__main__':
                         open(p, 'w', encoding='utf-8').write(t)
     left = []
     for d, dirs, files in os.walk(ROOT):
-        dirs[:] = [x for x in dirs if x not in ('decks', 'talks', '.git', 'node_modules') and not x.startswith('.')]
+        dirs[:] = [x for x in dirs if x not in ('decks', 'talks', '.git', 'node_modules', 'kits') and not x.startswith('.')]
         for f in files:
             if f.endswith('.html'):
                 p = os.path.join(d, f)
