@@ -18,6 +18,7 @@ arenaschool.org for any missing site asset.
 | The website itself | Website design system | Current (pro) | This repo, root (see Links) |
 | Talk and workshop decks | Deck sources | Current | Website repo `decks/` (see Links) |
 | Event posters (vertical, WeChat and Xiaohongshu) | Poster kits | Riso, one per event | `kits/riso/web/_kit/…` + `kits/posters/` |
+| Seal, wordmark, patterns, social-media sizes | Logo kit | Brand | `kits/brand/logo-kit/` |
 | Wordmark + web address lockups (image posters only) | Lockup builder | Brand | `kits/brand/wordmark-url/` |
 | Business cards, contact share card, LinkedIn banner | Card kits | Riso | `kits/riso/web/_kit/` |
 | Xiaohongshu carousels (3:4) | XHS kit | Riso covers | `kits/xhs/` |
@@ -97,7 +98,8 @@ Before rendering anything that prints contact details or QR codes, copy the real
   Rationale: `ONEPAGER-RETHINK.md`, `ONEPAGER-POSITIONING.md`, `ONEPAGER-CHANGES.md`.
 - Decks: `decks/<deck>/src` (`build.py`, `export.py`); exported slides and reader pages in `talks/`.
 - Format audit checklist: `.claude/skills/format-audit`.
-- Logo library (canonical): Google Drive › Arena AI › 04 Marketing, Brand & Media › Logos.
+- Logo library (canonical): Google Drive › Arena AI › 04 Marketing, Brand & Media › Logos. A full copy of the Sep 2026 logo kit is in
+  `kits/brand/logo-kit/` (from the `brand-assets` branch).
 
 Note: `DESIGN.md` §10.3 still describes the retired riso one-pager recipe. The replacement text
 is in `kits/print/DESIGN-10.3-replacement.md`.
