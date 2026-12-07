@@ -7,10 +7,12 @@ const { JSDOM } = require('jsdom');
 const DIR = 'events/isb-winter-2027/';
 const tick = () => new Promise(r => setTimeout(r, 15));
 
-function page(query = '', { languages = ['en-US'], fetch } = {}) {
+function page(query = '', { languages = ['en-US'], fetch, userAgent, before } = {}) {
   const dom = new JSDOM(fs.readFileSync(DIR + 'register.html', 'utf8'), { url: 'https://arenaschool.org/events/isb-winter-2027/register' + query, runScripts: 'outside-only' });
   const w = dom.window;
   Object.defineProperty(w.navigator, 'languages', { value: languages, configurable: true });
+  if (userAgent) Object.defineProperty(w.navigator, 'userAgent', { value: userAgent, configurable: true });
+  if (before) before(w);
   w.calls = [];
   w.fetch = async (url, init = {}) => {
     w.calls.push({ url, init, body: init.body ? JSON.parse(init.body) : null });
@@ -350,5 +352,118 @@ test('CSV export escapes spreadsheet formulas and quotes', async () => {
   assert(out.startsWith('﻿"Reference"'));
   assert(out.includes('"\'=cmd"'));
   assert(out.includes('"Paid in full"'));
+  dom.window.close();
+});
+
+// Parents open the link from WeChat, Gmail, Outlook or Mail, often inside the app's own browser.
+const UA = {
+  wechatIOS: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.50(0x1800323c) NetType/WIFI Language/zh_CN',
+  wechatAndroid: 'Mozilla/5.0 (Linux; Android 13; V2148A Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/111.0.5563.116 Mobile Safari/537.36 XWEB/1110005 MMWEBSDK/20230805 MMWEBID/1234 MicroMessenger/8.0.42.2460(0x28002A35) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64',
+  wecom: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 wxwork/4.1.22 MicroMessenger/7.0.1 Language/zh ColorScheme/Light',
+  gmailIOS: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  outlookAndroid: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.0.0 Mobile Safari/537.36',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
+};
+const shownHow = d => [...d.querySelectorAll('.rg-qr')].map(fig => [...fig.querySelectorAll('.rg-qr-how')].filter(p => !p.hidden).map(p => p.dataset.ctx));
+
+test('The QR help fits where the page is open: WeChat, a phone in another app, or a computer', () => {
+  for (const [ua, where] of [['wechatIOS', 'wechat'], ['wechatAndroid', 'wechat'], ['wecom', 'phone'], ['gmailIOS', 'phone'], ['outlookAndroid', 'phone'], ['mac', 'desktop']]) {
+    const dom = page('?lang=zh&ref=ISB-7KQ3', { userAgent: UA[ua] }), d = dom.window.document;
+    assert.deepEqual(shownHow(d), [[where], [where]], ua);
+    const [wx, ali] = [...d.querySelectorAll('.rg-qr')].map(fig => [...fig.querySelectorAll('.rg-qr-how')].find(p => !p.hidden).textContent);
+    if (where === 'wechat') { assert.match(wx, /长按二维码/); assert.match(ali, /微信里无法识别支付宝二维码.*截屏/); }
+    if (where === 'phone') { assert.match(wx, /截屏.*微信“扫一扫”.*相册/); assert.match(ali, /截屏.*支付宝“扫一扫”.*相册/); }
+    if (where === 'desktop') { assert.equal(wx, '请用手机微信扫码。'); assert.equal(ali, '请用手机支付宝扫码。'); }
+    assert.doesNotMatch(wx + ali, /[{}]/);
+    dom.window.close();
+  }
+  // English, in WeChat.
+  const dom = page('?lang=en&ref=ISB-7KQ3', { userAgent: UA.wechatIOS }), d = dom.window.document;
+  assert.equal([...d.querySelectorAll('.rg-qr-how')].filter(p => !p.hidden).map(p => p.textContent).join(' | '),
+    'Press and hold the code, then choose “Scan QR Code in Image”. | WeChat can’t open Alipay codes. Take a screenshot, then open Alipay, tap Scan, and choose the screenshot from your photos.');
+  dom.window.close();
+});
+
+test('Copy works in in-app browsers without the clipboard API, and falls back to a long press', async () => {
+  const submit = async opts => {
+    const dom = page('?lang=en', { fetch: async () => ({ ok: true, status: 200, json: async () => ({ ok: true, reference: 'ISB-7KQ3', emailed: false }) }), ...opts });
+    const d = dom.window.document;
+    d.querySelector('#start').click();
+    fill(d, { ...VALID, studentName: 'Leo Wang', isbStudent: 'yes' });
+    d.querySelector('#reg').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+    await tick();
+    return dom;
+  };
+  // No navigator.clipboard (older WeChat on Android): copy from a hidden, read-only text box.
+  let dom = await submit({ userAgent: UA.wechatAndroid }), d = dom.window.document;
+  let copied = null;
+  d.execCommand = cmd => { const box = d.querySelector('textarea[readonly]'); copied = cmd === 'copy' && box ? box.value.slice(box.selectionStart, box.selectionEnd) : null; return true; };
+  d.querySelector('#copy').click(); await tick();
+  assert.equal(copied, 'ISB-Leo Wang-1');
+  assert.equal(d.querySelector('#copy-label').textContent, 'Copied');
+  assert.equal(d.querySelectorAll('textarea[readonly]').length, 0, 'the helper box is removed');
+  dom.window.close();
+  // Nothing can copy: select the note and say to press and hold it.
+  dom = await submit({ userAgent: UA.outlookAndroid }); d = dom.window.document;
+  d.execCommand = () => false;
+  d.querySelector('#copy').click(); await tick();
+  assert.equal(d.querySelector('#copy-label').textContent, 'Press and hold the note to copy it');
+  assert.equal(dom.window.getSelection().toString(), 'ISB-Leo Wang-1');
+  dom.window.close();
+});
+
+test('The page runs on older in-app engines (no replaceChildren, matchAll, flatMap or Intl.Segmenter)', async () => {
+  const before = w => {
+    delete w.Element.prototype.replaceChildren; delete w.Document.prototype.replaceChildren; delete w.DocumentFragment.prototype.replaceChildren;
+    delete w.String.prototype.matchAll; delete w.Array.prototype.flatMap;
+    if (w.Intl) w.Intl = Object.assign({}, w.Intl, { Segmenter: undefined });
+  };
+  // jsdom shares String/Array prototypes with Node, so remove them for the whole run and put them back after.
+  const saved = { matchAll: String.prototype.matchAll, flatMap: Array.prototype.flatMap, seg: Intl.Segmenter };
+  delete String.prototype.matchAll; delete Array.prototype.flatMap; Intl.Segmenter = undefined;
+  try {
+    const dom = page('?lang=zh&ref=ISB-7KQ3', { userAgent: UA.wechatAndroid, before }), d = dom.window.document;
+    assert.equal(d.querySelector('h1').textContent, '学生AI基础营 · 北京顺义国际学校');
+    assert(!d.querySelector('#step-pay').hidden);
+    assert.equal(d.querySelector('#note').textContent, 'ISB-孩子姓名-1');
+    assert(d.querySelectorAll('.nw').length > 20, 'no-break runs still render');
+    d.querySelector('[data-lang=en]').click();
+    assert.equal(d.querySelector('.rg-tt .d4 > b').textContent, 'Launch and present');
+    assert.doesNotMatch(d.body.textContent, /[{}]/);
+    dom.window.close();
+  } finally {
+    String.prototype.matchAll = saved.matchAll; Array.prototype.flatMap = saved.flatMap; Intl.Segmenter = saved.seg;
+  }
+});
+
+test('Both scripts parse on ES2019 engines (WeChat on older Android, iOS 12)', () => {
+  const acorn = (() => { try { return require('acorn'); } catch { return null; } })();
+  for (const f of ['register.js', 'registrations.js']) {
+    const src = fs.readFileSync(DIR + f, 'utf8');
+    assert.doesNotMatch(src, /\?\?|\?\.[\w([]|\.replaceChildren\(|\.matchAll\(|\.flatMap\(|\.replaceAll\(|\.at\(-?\d|structuredClone|randomUUID|\(\?<[=!]/, f + ' uses a feature older in-app browsers lack');
+    if (acorn) acorn.parse(src, { ecmaVersion: 2019 });
+  }
+});
+
+test('In-app browsers: no auto-dark, notch-safe gutters, and fresh CSS and JS after each change', () => {
+  const html = fs.readFileSync(DIR + 'register.html', 'utf8'), css = fs.readFileSync(DIR + 'register.css', 'utf8');
+  assert.match(html, /<meta name="color-scheme" content="only light">/);
+  assert.match(css, /color-scheme: only light/);
+  assert.match(html, /href="register\.css\?v=\d{8}"/);
+  assert.match(html, /src="register\.js\?v=\d{8}"/);
+  assert.match(css, /@supports \(padding: max\(0px\)\) \{\s*\.rg-top, \.rg, \.rg-foot \{ padding-left: max\(var\(--gutter\), env\(safe-area-inset-left/);
+  assert.match(css, /\.rg-ref-v \{[^}]*user-select: all/);
+});
+
+test('With a larger phone text size, a kept-together run wider than its box is allowed to wrap', () => {
+  // jsdom has no layout: say every run is 500px wide and every box has 300px of room.
+  const before = w => {
+    w.HTMLElement.prototype.getBoundingClientRect = function () { return { width: this.classList.contains('nw') ? (this.textContent === '@ International' ? 500 : 40) : 0 }; };
+    Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return 300; }, configurable: true });
+  };
+  const dom = page('?lang=en', { before }), d = dom.window.document;
+  const h1runs = [...d.querySelectorAll('h1 span')].map(n => [n.className, n.textContent]);
+  assert(h1runs.some(([c, t]) => c === 'nw-free' && t === '@ International'), 'the too-wide run wraps');
+  assert(d.querySelectorAll('.nw').length > 20, 'runs that fit stay together');
   dom.window.close();
 });

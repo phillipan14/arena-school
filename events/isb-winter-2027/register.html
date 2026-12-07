@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="same-origin">
 <meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="only light">
 <meta name="format-detection" content="telephone=no">
 <!-- Unlisted registration page (fees allowed here only). Linked from the registration email, never from the nav,
      footer or any public page. Payments are matched by hand by their note, ISB-[child's name]-1 for the deposit and
@@ -14,7 +15,9 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/fonts/zh/zh.css?v=2">
-<link rel="stylesheet" href="register.css">
+<!-- Most parents open this inside WeChat or a mail app, whose browsers can keep old files: change ?v= on
+     register.css and register.js whenever either file changes. -->
+<link rel="stylesheet" href="register.css?v=20261207">
 </head>
 <body>
 <header class="rg-top">
@@ -189,12 +192,18 @@
           <figure class="rg-qr" id="qr-wechat" role="tabpanel" aria-labelledby="tab-wechat">
             <figcaption class="rg-qr-name" data-en="WeChat Pay" data-zh="微信支付">WeChat Pay</figcaption>
             <img src="/pay/wechat-qr.png" width="376" height="376" alt="WeChat Pay QR code" data-alt-en="WeChat Pay QR code" data-alt-zh="微信支付二维码">
-            <p data-en="In WeChat, press and hold the code and choose “Scan QR Code in Image”. On a computer, scan it with your phone." data-zh="在微信里长按二维码，选择“识别图中二维码”即可付款；在电脑上请用手机扫码。">In WeChat, press and hold the code and choose “Scan QR Code in Image”. On a computer, scan it with your phone.</p>
+            <!-- One line per place the page is open (register.js picks it): in WeChat, on a phone in any other app or
+                 browser (Gmail, Outlook, Mail, Safari), or on a computer. A phone can’t scan its own screen. -->
+            <p class="rg-qr-how" data-ctx="wechat" hidden data-en="Press and hold the code, then choose “Scan QR Code in Image”." data-zh="长按二维码，选择“识别图中二维码”即可付款。">Press and hold the code, then choose “Scan QR Code in Image”.</p>
+            <p class="rg-qr-how" data-ctx="phone" hidden data-en="Take a screenshot. Then open WeChat, tap Scan, and choose the screenshot from your photos." data-zh="请先截屏，再打开微信“扫一扫”，从相册中选择这张截图。">Take a screenshot. Then open WeChat, tap Scan, and choose the screenshot from your photos.</p>
+            <p class="rg-qr-how" data-ctx="desktop" data-en="Scan it with WeChat on your phone." data-zh="请用手机微信扫码。">Scan it with WeChat on your phone.</p>
           </figure>
           <figure class="rg-qr" id="qr-alipay" role="tabpanel" aria-labelledby="tab-alipay">
             <figcaption class="rg-qr-name" data-en="Alipay" data-zh="支付宝">Alipay</figcaption>
             <img src="/pay/alipay-qr.png" width="872" height="872" alt="Alipay QR code" data-alt-en="Alipay QR code" data-alt-zh="支付宝二维码">
-            <p data-en="Scan it with Alipay. On this phone, save the image, then use Scan in Alipay and pick it from your photos." data-zh="用支付宝扫码。在本机上可先保存图片，再在支付宝“扫一扫”里从相册选择。">Scan it with Alipay. On this phone, save the image, then use Scan in Alipay and pick it from your photos.</p>
+            <p class="rg-qr-how" data-ctx="wechat" hidden data-en="WeChat can’t open Alipay codes. Take a screenshot, then open Alipay, tap Scan, and choose the screenshot from your photos." data-zh="微信里无法识别支付宝二维码。请先截屏，再打开支付宝“扫一扫”，从相册中选择这张截图。">WeChat can’t open Alipay codes. Take a screenshot, then open Alipay, tap Scan, and choose the screenshot from your photos.</p>
+            <p class="rg-qr-how" data-ctx="phone" hidden data-en="Take a screenshot. Then open Alipay, tap Scan, and choose the screenshot from your photos." data-zh="请先截屏，再打开支付宝“扫一扫”，从相册中选择这张截图。">Take a screenshot. Then open Alipay, tap Scan, and choose the screenshot from your photos.</p>
+            <p class="rg-qr-how" data-ctx="desktop" data-en="Scan it with Alipay on your phone." data-zh="请用手机支付宝扫码。">Scan it with Alipay on your phone.</p>
           </figure>
         </div>
         <p class="rg-qr-memo"><span data-en="Amount" data-zh="金额">Amount</span> <b class="rg-amt">¥6,000</b> <span class="rg-dot">·</span> <span data-en="Note" data-zh="备注">Note</span> <b id="note-memo"></b></p>
@@ -243,6 +252,6 @@
   <span>Arena School</span>
   <a href="mailto:contact@arenaschool.org">contact@arenaschool.org</a>
 </footer>
-<script src="register.js"></script>
+<script src="register.js?v=20261207"></script>
 </body>
 </html>

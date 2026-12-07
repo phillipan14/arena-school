@@ -24,7 +24,7 @@
     copyFail: ['Press and hold the note to copy it', '长按备注即可复制'],
   };
   // The payment note. Same rule as the team view (registrations.js): trim, collapse inner spaces.
-  const noteName = name => String(name ?? '').replace(/\s+/g, ' ').trim();
+  const noteName = name => String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
   const payNote = (name, n) => noteName(name) ? `ISB-${noteName(name)}-${n}` : '';
   const GENERIC = ['ISB-[child’s name]-', 'ISB-孩子姓名-'];   // when the pay step is reopened without the name
   const TITLE = ['Register · AI Fundamentals for Students @ International School of Beijing', '报名 · 学生AI基础营 · 北京顺义国际学校'];
@@ -59,7 +59,7 @@
   // Chinese copy may mark its phrases as {…}{…} (as the one-pager does): each phrase stays on one line, and the
   // braces are never shown.
   function setText(el, text, { split = 32 } = {}) {
-    text = String(text ?? '');
+    text = String(text == null ? '' : text);
     const groups = [];
     if (/[{}]/.test(text)) {
       let plain = '';
@@ -74,7 +74,9 @@
     if (/flex|grid/.test(getComputedStyle(el).display)) { el.textContent = text; return; }
     const tail = !el.closest('h1');   // titles break at their own phrase boundary
     const ranges = groups.filter(([s, e]) => e > s);   // [start, end) runs that must not break inside
-    for (const m of text.matchAll(KEEP)) {
+    KEEP.lastIndex = 0;
+    for (let m; (m = KEEP.exec(text));) {
+      if (!m[0]) { KEEP.lastIndex++; continue; }
       const s = m.index, e = s + m[0].length;
       if (m[0].startsWith('ISB-') && m[0].length >= split && m[0].includes(' ')) ranges.push([s, s + m[0].indexOf(' ')], [s + m[0].lastIndexOf(' ') + 1, e]);
       else ranges.push([s, e]);
@@ -106,8 +108,26 @@
       at = e;
     }
     if (at < text.length) out.push(document.createTextNode(text.slice(at)));
-    el.replaceChildren(...out);
+    el.textContent = ''; out.forEach(n => el.appendChild(n));
   }
+  // Phones with a larger text size (WeChat's font setting on Android, accessibility settings) can make a kept-together
+  // run wider than its box. Let only those runs wrap, so the page never scrolls sideways. Measure all, then change.
+  function freeWide() {
+    const wide = [];
+    document.querySelectorAll('.nw').forEach(n => {
+      const w = n.getBoundingClientRect().width;
+      if (!w) return;   // hidden right now; checked again when it shows
+      let box = n.parentElement;
+      while (box && getComputedStyle(box).display === 'inline') box = box.parentElement;
+      if (!box) return;
+      const cs = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (room > 0 && w > room + 0.5) wide.push(n);
+    });
+    wide.forEach(n => { n.className = 'nw-free'; });
+  }
+  let wideTimer;
+  const freeWideSoon = () => { clearTimeout(wideTimer); wideTimer = setTimeout(freeWide, 120); };
   const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function reveal(el) {
     if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
@@ -141,6 +161,7 @@
     if (busy) $('#submit-label').textContent = pick(MSG.busy);
     clearTimeout(copyTimer); $('#copy').classList.remove('is-done');
     syncUrl();
+    freeWide();
   }
 
   // Schedule PDFs: hide a link whose file is not published yet, so no parent lands on a 404.
@@ -152,7 +173,7 @@
   }
   function checkPdfs() {
     if (typeof fetch !== 'function') return;
-    for (const url of new Set([...document.querySelectorAll('[data-href-en]')].flatMap(a => [a.dataset.hrefEn, a.dataset.hrefZh]))) {
+    for (const url of new Set([].concat(...[...document.querySelectorAll('[data-href-en]')].map(a => [a.dataset.hrefEn, a.dataset.hrefZh])))) {
       fetch(url, { method: 'HEAD', cache: 'no-store' })
         .then(r => { if (!r.ok) { missing.add(url); syncPdfs(); } })
         .catch(() => {});
@@ -164,6 +185,7 @@
     for (const [k, el] of Object.entries(steps)) el.hidden = k !== step;
     panel.classList.toggle('is-start', step === 'start');
     document.body.classList.toggle('is-pay', step === 'pay');
+    freeWide();
   }
   function openForm() {
     show('form');
@@ -182,6 +204,7 @@
     $('#note-help').hidden = !known;
     $('#note-help-generic').hidden = known;
     document.querySelectorAll('[data-note]').forEach(n => setText(n, n.dataset[lang].replace(/\{([12])\}/g, (_, k) => note(k))));
+    freeWideSoon();
   }
   function showPay(ref, emailedTo, name) {
     reference = ref;
@@ -296,12 +319,22 @@
     const text = payNote(studentName, 1);
     if (!text) return;
     try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch { ok = false; }
+    // In-app browsers (WeChat on older Android, some mail apps) may have no clipboard API: copy from a hidden,
+    // read-only text box, which also works on iOS. If even that fails, select the note so a long press copies it.
+    if (!ok) {
+      const box = document.createElement('textarea');
+      box.value = text; box.setAttribute('readonly', ''); box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px';
+      document.body.appendChild(box);
+      try { box.focus({ preventScroll: true }); box.select(); box.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch { ok = false; }
+      box.remove();
+      btn.focus({ preventScroll: true });
+    }
     if (!ok) {
       try {
         const range = document.createRange(); range.selectNodeContents($('#note'));
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
-        ok = document.execCommand('copy');
-      } catch { ok = false; }
+      } catch { /* nothing more to try */ }
     }
     setText(label, pick(ok ? MSG.copied : MSG.copyFail));
     btn.classList.toggle('is-done', ok);
@@ -351,10 +384,21 @@
     $('#form-title').focus({ preventScroll: true });
   });
 
-  selectTab(/AlipayClient/i.test(navigator.userAgent) ? $('#tab-alipay') : $('#tab-wechat'));
+  // Where the page is open decides how to pay by QR code: WeChat (press and hold the code), a phone in any other
+  // app or browser (screenshot, then scan it from the photos), or a computer (scan it with the phone).
+  const UA = navigator.userAgent || '';
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
+  const where = /MicroMessenger/i.test(UA) && !/wxwork/i.test(UA) ? 'wechat'
+    : /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(UA) || touch ? 'phone' : 'desktop';
+  document.documentElement.dataset.where = where;
+  document.querySelectorAll('.rg-qr-how').forEach(p => { p.hidden = p.dataset.ctx !== where; });
+  selectTab(/AlipayClient/i.test(UA) ? $('#tab-alipay') : $('#tab-wechat'));
   syncPickup();
   const linked = (params.get('ref') || '').toUpperCase();
   if (REF.test(linked)) showPay(linked, '', ''); else show('start');
   applyLang();
   checkPdfs();
+  window.addEventListener('resize', freeWideSoon);
+  document.addEventListener('toggle', freeWideSoon, true);   // FAQ answers measure once they open
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(freeWide, () => {});
 })();
