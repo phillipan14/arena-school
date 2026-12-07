@@ -1,7 +1,7 @@
 /* ISB winter 2027 registration (unlisted). Standalone page: tokens mirror css/pro.css (DESIGN-SYSTEM.md);
    fonts are the self-hosted Geist, Newsreader and Arena Serif SC. Phone first: most parents open it in WeChat. */
 :root {
-  color-scheme: light;
+  color-scheme: only light;   /* in-app browsers (WeChat, mail apps) must not auto-darken the page or the QR codes */
   --pro-bg: #FFFFFF; --pro-alt: #F5F7FA; --pro-sunk: #EEF1F6; --pro-line: #E2E6EE; --pro-line-2: #CDD3DF;
   --pro-ink: #0B1A4A; --pro-ink-2: #2F55A8; --pro-action: #22458A; --pro-ink-tint: rgba(47, 85, 168, .14);
   --pro-text: #111827; --pro-soft: #465066; --pro-muted: #5D6677; --err: #B42318; --ok: #1E6B3A;
@@ -60,7 +60,7 @@ h1 {
 }
 html[lang="zh-CN"] h1 { line-height: 1.3; letter-spacing: 0; }
 .rg-t-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-html[lang="en"] .rg-t-sep { position: static; width: auto; height: auto; clip: auto; }
+html[lang="en"] .rg-t-sep { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
 html[lang="zh-CN"] .rg-t2 { display: block; }
 .rg-lede { margin-top: var(--space-4); max-width: 60ch; color: var(--pro-soft); font-size: var(--text-md); }
 
@@ -190,7 +190,7 @@ input:not([type=radio]):focus, select:focus, textarea:focus { outline: none; bor
 /* The payment note on its own line (a long name wraps only between its words), Copy below it: the same layout for
    every name length and width, since the note beside the button would fit for some names and not others. */
 .rg-ref-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: var(--space-1) 0 var(--space-3); }
-.rg-ref-v { max-width: 100%; font-family: var(--font-mono); font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: .01em; color: var(--pro-ink); font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+.rg-ref-v { -webkit-user-select: all; user-select: all; -webkit-touch-callout: default; max-width: 100%; font-family: var(--font-mono); font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: .01em; color: var(--pro-ink); font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
 .rg-ref-v.is-long { font-size: 20px; }
 .rg-copy {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-4);
@@ -279,4 +279,11 @@ input:not([type=radio]):focus, select:focus, textarea:focus { outline: none; bor
 @media print {
   .rg-top .rg-lang, .rg-faq, .rg-copy, #again { display: none; }
   .rg-panel { border: 0; padding: 0; }
+}
+
+/* viewport-fit=cover: keep clear of the notch and home bar (landscape iPhones). Behind @supports so engines
+   without max() (older WeChat on Android) keep the plain gutters instead of losing them. */
+@supports (padding: max(0px)) {
+  .rg-top, .rg, .rg-foot { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
+  .rg-foot { padding-bottom: max(var(--space-7), env(safe-area-inset-bottom, 0px)); }
 }

@@ -9,7 +9,7 @@
   let records = [], filter = 'all', loading = false, saving = 0;
   // The payment notes parents were shown (register.js): ISB-[child's name]-1 for the deposit, -2 for the balance,
   // with the name trimmed and inner spaces collapsed. The reference stays the record key.
-  const noteName = name => String(name ?? '').replace(/\s+/g, ' ').trim();
+  const noteName = name => String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
   const payNote = (name, n) => noteName(name) ? `ISB-${noteName(name)}-${n}` : '';
 
   const time = v => v ? new Date(v).toLocaleString('en-GB', { timeZone: 'Asia/Shanghai', hour12: false, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -17,7 +17,7 @@
   function message(text, ok) { $('#message').textContent = text || ''; $('#message').classList.toggle('is-ok', Boolean(ok)); }
 
   function locked() {
-    records = []; $('#rows').replaceChildren(); $('#dashboard').hidden = true; $('#login').hidden = false;
+    records = []; $('#rows').textContent = ''; $('#dashboard').hidden = true; $('#login').hidden = false;
   }
   async function api(options = {}) {
     const res = await fetch(endpoint, { ...options, cache: 'no-store', credentials: 'same-origin' });
@@ -70,7 +70,7 @@
     const q = noteName($('#search').value).toLocaleLowerCase();
     const visible = records.filter(r => (filter === 'all' || r.status === filter) && (!q || haystack(r).includes(q)));
     $('#shown').textContent = `Showing ${visible.length} of ${records.length} registrations, newest first.`;
-    const rows = $('#rows'); rows.replaceChildren();
+    const rows = $('#rows'); rows.textContent = '';
     if (!visible.length) {
       const td = el('td', records.length ? 'No registrations match.' : 'No registrations yet. They appear here as soon as a family submits the form.', 'ad-empty');
       td.colSpan = 11; const tr = el('tr'); tr.append(td); rows.append(tr); return;
@@ -114,7 +114,7 @@
   }
 
   // Spreadsheet-safe CSV: values that start with = + - @ tab or CR are prefixed with ' so they are not run as formulas.
-  const cell = v => '"' + String(v ?? '').replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"';
+  const cell = v => '"' + String(v == null ? '' : v).replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"';
   function csv(list) {
     const head = ['Reference', 'Submitted (Beijing time)', 'Status', 'Status updated', 'Parent or guardian', 'Email', 'WeChat or phone', 'Student', 'Deposit payment note', 'Balance payment note', 'Grade', 'School', 'ISB student', 'Drop-off and pick-up adults', 'Allergies or notes', 'Form language'];
     const rows = list.map(r => { const g = r.registration; return [r.reference, time(r.submittedAt), LABEL[r.status] || r.status, time(r.statusUpdatedAt), g.parentName, g.email, g.contact, g.studentName, payNote(g.studentName, 1), payNote(g.studentName, 2), g.grade, g.school, g.isbStudent === 'yes' ? 'Yes' : 'No', g.pickupNames, g.notes, g.lang]; });
