@@ -106,9 +106,9 @@ C = {
           'Launching, and presenting your work',
           'Final fixes, then it goes live at its own link.',
           'Practice presenting.',
-          'Each student presents their project, and families are welcome.')],
+          '<b class="ct">2:00 p.m.</b>Students present, and families are welcome.')],
    lunch='Until 1:00 p.m. Students usually order food delivery; see “Is lunch provided?” below.',
-   end='Pick-up time. We’ll share the demo day time with families closer to the day.',
+   end='Pick-up time. We’ll confirm the demo day details with families closer to the day.',
    faq=[('shield-check', 'My child isn’t at ISB. How do they get on campus?',
          'They are very welcome. To enter campus, please send us the names of the adults who will drop off and pick up your child by %s.' % nw('Saturday, January 2')),
         ('utensils', 'Is lunch provided?',
@@ -155,9 +155,9 @@ C = {
           '{怎样上线，}{怎样上台展示}',
           '{最后修改，}{项目上线，}{有了自己的链接。}',
           '一起排练展示。',
-          '{每个学生上台}{展示自己的项目，}{欢迎家长到场。}')],
+          '<b class="ct">14:00</b>{学生上台展示项目，}{欢迎家长到场。}')],
    lunch='到13:00结束。学生一般点外卖，详见下方关于午餐的问题。',
-   end='家长来接孩子。路演日的具体时间，我们会在临近时通知各位家长。',
+   end='家长来接孩子。路演日的具体安排，我们会在临近时通知各位家长。',
    faq=[('shield-check', '孩子不是 ISB 的学生，怎么进校园？',
          '{非常欢迎！}{进校园需要提前登记：}{请在1月2日（周六）前，}{把负责接送孩子的}{大人的姓名发给我们。}'),
         ('utensils', '提供午餐吗？',
@@ -323,6 +323,7 @@ body { color: var(--tx); }
 .tt tr.lunch td, .tt tr.end td { border-left-color: transparent; }
 .tt tr.end th, .tt tr.end td { border-bottom: 0; }
 .tt td.final { background: #0B1A4A; color: #fff; border-left-color: #0B1A4A; }
+.ct { display: block; margin-bottom: .5mm; font: 700 8.4pt/1.2 'Geist', system-ui, sans-serif; color: #C9D6F2; white-space: nowrap; }
 /* FAQ: three rows of two, hairline above each */
 .faq { row-gap: 3mm; align-items: start; }
 .qa { padding-top: 2.4mm; border-top: 1px solid var(--pro-line); min-width: 0; }
@@ -381,8 +382,9 @@ const { chromium } = require('playwright');
     // lines: every text block, split into rendered lines by character position
     const cn = document.documentElement.lang.startsWith('zh');
     const isBlock = e => !/^inline/.test(getComputedStyle(e).display);
+    const ownText = e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim());
     const blocks = [...document.querySelectorAll('.op *')].filter(e => isBlock(e) && !e.closest('svg') && e.textContent.trim() &&
-      ![...e.querySelectorAll('*')].some(k => isBlock(k) && !k.closest('svg') && k.textContent.trim()));
+      (ownText(e) || ![...e.querySelectorAll('*')].some(k => isBlock(k) && !k.closest('svg') && k.textContent.trim())));
     const open = '，。、：；？！）」”』》';
     blocks.forEach(e => {
       const rows = []; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
