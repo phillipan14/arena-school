@@ -233,8 +233,10 @@ input:not([type=radio]):focus, select:focus, textarea:focus { outline: none; bor
 .rg-group-qr { margin-bottom: var(--space-5); }
 .rg-qr.rg-group-qr img { aspect-ratio: auto; height: auto; }
 .rg-wx-lead { color: var(--pro-text); margin-bottom: var(--space-3); }
-.rg-wx .rg-ref-v { margin-left: -1.5px; }
-.rg-wx-ask { margin-top: var(--space-2); }   /* the mono j's side bearing: its ink lines up with the label's */
+/* The WeChat ID is read and copied, so it sits smaller than the payment note. The margin offsets the mono j's
+   side bearing, so its ink lines up with the label's. */
+.rg-wx .rg-ref-v { font-size: 18px; margin-left: -1px; }
+.rg-wx-ask { margin-top: var(--space-2); }
 .rg-wx-main { font-size: var(--text-md); font-weight: 600; color: var(--pro-ink); }
 .rg-back {
   display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); margin: var(--space-4) 0 0 -2px; padding: 0;
