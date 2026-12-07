@@ -1,4 +1,5 @@
-// ISB winter 2027 registration: language, the three steps (start, form, pay), validation and submission.
+// ISB winter 2027 registration: language, the steps (start, then 1 form, 2 pay, 3 the parent WeChat group),
+// validation and submission.
 // The reference comes from the server after the registration is stored and is only the record key (and the ?ref= link).
 // Parents put ISB-[child's name]-1 (deposit) and -2 (balance) in the payment note, built here from the name they typed.
 // Every value is shown with textContent only, and the student's name is never logged or put in the URL.
@@ -8,7 +9,7 @@
   const REF = /^ISB-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
   const $ = s => document.querySelector(s);
   const form = $('#reg'), panel = $('#panel'), submit = $('#submit'), status = $('#status');
-  const steps = { start: $('#step-start'), form: $('#step-form'), pay: $('#step-pay') };
+  const steps = { start: $('#step-start'), form: $('#step-form'), pay: $('#step-pay'), group: $('#step-group') };
   const REQUIRED = ['parentName', 'email', 'contact', 'studentName', 'grade', 'school', 'isbStudent'];
   const MSG = {
     required: ['Please fill in this field.', '请填写此项。'],
@@ -22,6 +23,7 @@
     busy: ['Saving…', '正在提交…'],
     copied: ['Copied', '已复制'],
     copyFail: ['Press and hold the note to copy it', '长按备注即可复制'],
+    copyIdFail: ['Press and hold the ID to copy it', '长按微信号即可复制'],
   };
   // The payment note. Same rule as the team view (registrations.js): trim, collapse inner spaces.
   const noteName = name => String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
@@ -38,7 +40,8 @@
   let reference = '';
   let studentName = '';     // as typed on this screen; empty when the pay step is reopened from a link
   let submissionId = newId();
-  let copyTimer;
+  let stepNow = 'start';
+  let pushedGroup = false;  // step 3 was opened with pushState, so Back (and the phone's back button) returns to step 2
 
   const pick = pair => pair[lang === 'zh' ? 1 : 0];
 
@@ -50,7 +53,7 @@
   const KEEP = new RegExp([
     String.raw`(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday), )?(?:January|December) \d{1,2}(?: to \d{1,2})?(?:, \d{4})?|\d{4}年\d{1,2}月\d{1,2}日(?:（周.）)?(?:至\d{1,2}日(?:（周.）)?)?|\d{1,2}月\d{1,2}日 周.|(?:Tue|Wed|Thu|Fri) · Jan \d|¥[\d,]+`,
     `ISB-${NOTE_WORD}(?: ${NOTE_WORD})*?${NOTE_END}`,
-    String.raw`\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+`,
+    String.raw`\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+|\(?jj-xiaohan\)?`,
   ].join('|'), 'g');
   const PUNCT = /[\s，。、：；？！（）“”.,:;?!()]/;
   const segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
@@ -143,8 +146,10 @@
     const q = new URLSearchParams(location.search);
     q.set('lang', lang);
     if (reference) q.set('ref', reference); else q.delete('ref');
-    try { history.replaceState(null, '', location.pathname + '?' + q.toString() + (reference ? '#pay' : '')); } catch { /* file:// previews */ }
+    try { history.replaceState(null, '', urlFor(q)); } catch { /* file:// previews */ }
   }
+  // ?ref=…#pay reopens step 2 and ?ref=…#group step 3, like the link in the registration email.
+  function urlFor(q) { return location.pathname + '?' + q.toString() + (reference ? (stepNow === 'group' ? '#group' : '#pay') : ''); }
 
   function applyLang() {
     const zh = lang === 'zh';
@@ -159,7 +164,7 @@
     document.querySelectorAll('[data-lang]').forEach(n => n.setAttribute('aria-pressed', String(n.dataset.lang === lang)));
     renderErrors();
     if (busy) $('#submit-label').textContent = pick(MSG.busy);
-    clearTimeout(copyTimer); $('#copy').classList.remove('is-done');
+    for (const b of copyButtons) { clearTimeout(b.timer); b.btn.classList.remove('is-done'); }
     syncUrl();
     freeWide();
   }
@@ -182,9 +187,10 @@
 
   // Steps
   function show(step) {
+    stepNow = step;
     for (const [k, el] of Object.entries(steps)) el.hidden = k !== step;
     panel.classList.toggle('is-start', step === 'start');
-    document.body.classList.toggle('is-pay', step === 'pay');
+    document.body.classList.toggle('is-pay', step === 'pay' || step === 'group');   // phones: the panel comes first
     freeWide();
   }
   function openForm() {
@@ -214,6 +220,45 @@
     $('#emailed-to').textContent = emailedTo || '';
     show('pay');
     syncUrl();
+  }
+  // Step 3. No server call and no payment check: a parent who taps "I've paid" is taken at their word, and the team
+  // still matches every deposit by its note.
+  function openGroup(push) {
+    show('group');
+    if (push) {
+      const q = new URLSearchParams(location.search); q.set('lang', lang);
+      try { history.pushState({ step: 'group' }, '', urlFor(q)); pushedGroup = true; } catch { syncUrl(); }
+    } else syncUrl();
+    reveal(panel);
+    $('#group-title').focus({ preventScroll: true });
+  }
+  function backToPay() {
+    if (pushedGroup) { history.back(); return; }   // popstate shows step 2
+    showPayAgain();
+  }
+  function showPayAgain() {
+    show('pay');
+    syncUrl();
+    reveal(panel);
+    $('#pay-title').focus({ preventScroll: true });
+  }
+
+  // The group QR code. JJ replaces the file every week (WeChat group codes expire after 7 days), so the address
+  // changes every hour to get past in-app browser caches. Until the image loads it stays hidden, and adding JJ on
+  // WeChat is the main instruction; the same happens when the file is missing.
+  const groupImg = $('#group-img');
+  function syncGroupQr() {
+    const ok = Boolean(groupImg.complete && groupImg.naturalWidth > 0 && groupImg.getAttribute('src'));
+    $('#group-qr').hidden = !ok;
+    $('#wx-alt').hidden = !ok;
+    $('#wx-main').hidden = ok;
+    freeWideSoon();
+  }
+  function loadGroupQr() {
+    groupImg.addEventListener('load', syncGroupQr);
+    groupImg.addEventListener('error', syncGroupQr);
+    groupImg.src = groupImg.dataset.src + '?h=' + Math.floor(Date.now() / 36e5);
+    syncGroupQr();
   }
 
   // Validation
@@ -313,14 +358,19 @@
     }
   }
 
-  async function copyRef() {
-    const btn = $('#copy'), label = $('#copy-label');
+  // Copy buttons: the deposit note (only when the child's name is known) and JJ's WeChat ID.
+  const copyButtons = [
+    { btn: $('#copy'), label: $('#copy-label'), value: $('#note'), text: () => payNote(studentName, 1), fail: MSG.copyFail },
+    { btn: $('#copy-wx'), label: $('#copy-wx-label'), value: $('#wxid'), text: () => $('#wxid').textContent.trim(), fail: MSG.copyIdFail },
+  ];
+  async function copy(c) {
+    const { btn, label } = c;
     let ok = false;
-    const text = payNote(studentName, 1);
+    const text = c.text();
     if (!text) return;
     try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch { ok = false; }
     // In-app browsers (WeChat on older Android, some mail apps) may have no clipboard API: copy from a hidden,
-    // read-only text box, which also works on iOS. If even that fails, select the note so a long press copies it.
+    // read-only text box, which also works on iOS. If even that fails, select the value so a long press copies it.
     if (!ok) {
       const box = document.createElement('textarea');
       box.value = text; box.setAttribute('readonly', ''); box.setAttribute('aria-hidden', 'true');
@@ -332,14 +382,14 @@
     }
     if (!ok) {
       try {
-        const range = document.createRange(); range.selectNodeContents($('#note'));
+        const range = document.createRange(); range.selectNodeContents(c.value);
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
       } catch { /* nothing more to try */ }
     }
-    setText(label, pick(ok ? MSG.copied : MSG.copyFail));
+    setText(label, pick(ok ? MSG.copied : c.fail));
     btn.classList.toggle('is-done', ok);
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => { label.textContent = label.dataset[lang]; btn.classList.remove('is-done'); }, 2600);
+    clearTimeout(c.timer);
+    c.timer = setTimeout(() => { label.textContent = label.dataset[lang]; btn.classList.remove('is-done'); }, 2600);
   }
 
   function selectTab(tab, focus) {
@@ -364,7 +414,15 @@
   }
   form.addEventListener('input', onEdit);
   form.addEventListener('change', onEdit);
-  $('#copy').addEventListener('click', copyRef);
+  copyButtons.forEach(c => c.btn.addEventListener('click', () => copy(c)));
+  $('#to-group').addEventListener('click', () => openGroup(true));
+  $('#back-pay').addEventListener('click', backToPay);
+  // The browser's (or the phone's) back button from step 3 returns to step 2, and forward goes to step 3 again.
+  window.addEventListener('popstate', () => {
+    if (!reference || (new URLSearchParams(location.search).get('ref') || '').toUpperCase() !== reference) return;
+    if (location.hash === '#group') { if (stepNow !== 'group') openGroup(false); }
+    else if (stepNow === 'group') { pushedGroup = false; showPayAgain(); }
+  });
   const tabs = [...document.querySelectorAll('.rg-tabs [role=tab]')];
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => selectTab(t));
@@ -374,15 +432,15 @@
       selectTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
     });
   });
-  $('#again').addEventListener('click', e => {
+  document.querySelectorAll('.rg-again').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
     // A sibling: keep the parent's details, clear the student's.
     for (const k of ['studentName', 'grade', 'notes']) field(k).value = '';
-    reference = ''; studentName = ''; errors = {}; statusMsg = null;
+    reference = ''; studentName = ''; errors = {}; statusMsg = null; pushedGroup = false;
     show('form'); renderErrors(); syncUrl();
     reveal(panel);
     $('#form-title').focus({ preventScroll: true });
-  });
+  }));
 
   // Where the page is open decides how to pay by QR code: WeChat (press and hold the code), a phone in any other
   // app or browser (screenshot, then scan it from the photos), or a computer (scan it with the phone).
@@ -395,9 +453,11 @@
   selectTab(/AlipayClient/i.test(UA) ? $('#tab-alipay') : $('#tab-wechat'));
   syncPickup();
   const linked = (params.get('ref') || '').toUpperCase();
-  if (REF.test(linked)) showPay(linked, '', ''); else show('start');
+  const linkedStep = location.hash;   // read before showPay rewrites the address
+  if (REF.test(linked)) { showPay(linked, '', ''); if (linkedStep === '#group') { show('group'); syncUrl(); } } else show('start');
   applyLang();
   checkPdfs();
+  loadGroupQr();
   window.addEventListener('resize', freeWideSoon);
   document.addEventListener('toggle', freeWideSoon, true);   // FAQ answers measure once they open
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(freeWide, () => {});
