@@ -34,7 +34,8 @@ Production environment variables (in addition to the Lux ones):
 - `ISB_ADMIN_PASSWORD_HASH`: `salt:scrypt(password, salt, 32).hex`, a different password from the Lux results.
 - `ISB_SESSION_SECRET`: a different random secret from `LUX_SESSION_SECRET`.
 - `RESEND_API_KEY` and `RESEND_FROM` (for example `Arena School <notes@arenaschool.org>`): the parent confirmation email. Without them registrations still work, and the pay page simply does not say an email was sent.
-- Optional: `ISB_BLOB_READ_WRITE_TOKEN` to use a separate store (defaults to `LUX_BLOB_READ_WRITE_TOKEN`, under its own prefix), `ISB_SLACK_CHANNEL` (defaults to #p-isb, `C0C4U3NS4TB`; the `arena_ops` bot behind `ARENA_SLACK_BOT_TOKEN` is a member).
+- `ISB_BLOB_READ_WRITE_TOKEN`: the private Blob store `arena-isb-winter-2027`, kept apart from the Lux store (connected to production since 2026-12-07). If it were missing, the code would fall back to `LUX_BLOB_READ_WRITE_TOKEN` under its own prefix; don't rely on that.
+- Optional: `ISB_SLACK_CHANNEL` (defaults to #p-isb, `C0C4U3NS4TB`; the `arena_ops` bot behind `ARENA_SLACK_BOT_TOKEN` is a member).
 
 Make a hash: `node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log(s+':'+c.scryptSync(process.argv[1],s,32).toString('hex'))" 'the-password'`. Make a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
 
