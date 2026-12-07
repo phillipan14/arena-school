@@ -53,7 +53,7 @@
   const KEEP = new RegExp([
     String.raw`(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday), )?(?:January|December) \d{1,2}(?: to \d{1,2})?(?:, \d{4})?|\d{4}年\d{1,2}月\d{1,2}日(?:（周.）)?(?:至\d{1,2}日(?:（周.）)?)?|\d{1,2}月\d{1,2}日 周.|(?:Tue|Wed|Thu|Fri) · Jan \d|¥[\d,]+`,
     `ISB-${NOTE_WORD}(?: ${NOTE_WORD})*?${NOTE_END}`,
-    String.raw`\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+|\(?jj-xiaohan\)?`,
+    String.raw`\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+|\(?jj-xiaohan\)?|Jing Jing`,
   ].join('|'), 'g');
   const PUNCT = /[\s，。、：；？！（）“”.,:;?!()]/;
   const segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
@@ -243,8 +243,8 @@
     $('#pay-title').focus({ preventScroll: true });
   }
 
-  // The group QR code. JJ replaces the file every week (WeChat group codes expire after 7 days), so the address
-  // changes every hour to get past in-app browser caches. Until the image loads it stays hidden, and adding JJ on
+  // The group QR code. Jing Jing replaces the file every week (WeChat group codes expire after 7 days), so the address
+  // changes every hour to get past in-app browser caches. Until the image loads it stays hidden, and adding Jing Jing on
   // WeChat is the main instruction; the same happens when the file is missing.
   const groupImg = $('#group-img');
   function syncGroupQr() {
@@ -358,7 +358,7 @@
     }
   }
 
-  // Copy buttons: the deposit note (only when the child's name is known) and JJ's WeChat ID.
+  // Copy buttons: the deposit note (only when the child's name is known) and Jing Jing's WeChat ID.
   const copyButtons = [
     { btn: $('#copy'), label: $('#copy-label'), value: $('#note'), text: () => payNote(studentName, 1), fail: MSG.copyFail },
     { btn: $('#copy-wx'), label: $('#copy-wx-label'), value: $('#wxid'), text: () => $('#wxid').textContent.trim(), fail: MSG.copyIdFail },

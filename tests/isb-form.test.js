@@ -494,11 +494,14 @@ test('Step 3: after paying, the parent opens the WeChat group step, with no serv
   assert.equal(d.activeElement, d.querySelector('#group-title'));
   assert.deepEqual([...d.querySelectorAll('#step-group .rg-progress li')].map(li => [li.className, li.textContent.trim()]),
     [['is-done', 'Details'], ['is-done', 'Deposit'], ['', '3 WeChat group']]);
-  // No group QR image (jsdom loads none, as when the file is missing): adding JJ is the main instruction.
+  // No group QR image (jsdom loads none, as when the file is missing): adding Jing Jing is the main instruction.
   assert(d.querySelector('#group-qr').hidden);
   assert(d.querySelector('#wx-alt').hidden);
-  assert.equal(d.querySelector('#wx-main').textContent, 'Add JJ on WeChat and we’ll add you to the parent group.');
+  assert.equal(d.querySelector('#wx-main').textContent, 'Add Jing Jing on WeChat and we’ll add you to the group.');
   assert.equal(d.querySelector('#wxid').textContent, 'jj-xiaohan');
+  assert.doesNotMatch(d.body.textContent, /\bJJ\b/, 'the page says Jing Jing, never JJ');
+  assert.equal(d.querySelector('#step-group .rg-ref-k').textContent, 'Jing Jing’s WeChat ID');
+  assert([...d.querySelectorAll('#wx-main .nw')].some(n => n.textContent.includes('Jing Jing')), 'the name never splits across lines');
   assert.match(d.querySelector('#group-img').getAttribute('src'), /^\/pay\/wechat-group-qr\.png\?h=\d+$/);
   // Copy the WeChat ID.
   let copied = '';
@@ -510,7 +513,7 @@ test('Step 3: after paying, the parent opens the WeChat group step, with no serv
   // Chinese.
   d.querySelector('[data-lang=zh]').click();
   assert.equal(d.querySelector('#group-title').textContent, '加入家长微信群');
-  assert.equal(d.querySelector('#wx-main').textContent, '请添加 JJ 的微信，我们会拉您进家长群。');
+  assert.equal(d.querySelector('#wx-main').textContent, '请添加 Jing Jing 的微信，我们会拉您进群。');
   assert.match(w.location.href, /\?lang=zh&ref=ISB-7KQ3#group$/);
   assert.equal(d.querySelector('#copy-wx-label').textContent, '复制', 'the copied state resets with the language');
   // Back returns to step 2 with the child's note still there (the phone's back button does the same).
@@ -530,7 +533,7 @@ test('Step 3: after paying, the parent opens the WeChat group step, with no serv
   w.close();
 });
 
-test('Step 3 reopens from its link; with the group QR image the code shows and adding JJ is the fallback', () => {
+test('Step 3 reopens from its link; with the group QR image the code shows and adding Jing Jing is the fallback', () => {
   const dom = page('?lang=zh&ref=ISB-7KQ3#group', { userAgent: UA.wechatIOS }), d = dom.window.document;
   assert(!d.querySelector('#step-group').hidden); assert(d.querySelector('#step-pay').hidden);
   assert(d.body.classList.contains('is-pay'), 'phones show the panel first');
@@ -542,13 +545,13 @@ test('Step 3 reopens from its link; with the group QR image the code shows and a
   img.dispatchEvent(new dom.window.Event('load'));
   assert(!d.querySelector('#group-qr').hidden);
   assert(d.querySelector('#wx-main').hidden);
-  assert.equal(d.querySelector('#wx-alt').textContent, '如果二维码已过期或无法识别，请添加 JJ 的微信（jj-xiaohan），我们会拉您进群。');
+  assert.equal(d.querySelector('#wx-alt').textContent, '如果二维码已过期或无法识别，请添加 Jing Jing 的微信（jj-xiaohan），我们会拉您进群。');
   assert.equal(img.alt, '家长微信群二维码');
   assert([...d.querySelectorAll('#wx-alt .nw')].some(n => n.textContent.includes('jj-xiaohan')), 'the WeChat ID never breaks at its hyphen');
   d.querySelector('[data-lang=en]').click();
-  assert.equal(d.querySelector('#wx-alt').textContent, 'If the code has expired or won’t scan, add JJ on WeChat (jj-xiaohan) and we’ll add you to the group.');
+  assert.equal(d.querySelector('#wx-alt').textContent, 'If the code has expired or won’t scan, add Jing Jing on WeChat (jj-xiaohan) and we’ll add you to the group.');
   assert.equal([...d.querySelectorAll('#group-qr .rg-qr-how')].filter(p => !p.hidden).map(p => p.textContent).join(), 'Press and hold the code, then choose “Scan QR Code in Image”.');
-  // The file is replaced by one that fails to load: back to adding JJ.
+  // The file is replaced by one that fails to load: back to adding Jing Jing.
   Object.defineProperty(img, 'naturalWidth', { value: 0, configurable: true });
   img.dispatchEvent(new dom.window.Event('error'));
   assert(d.querySelector('#group-qr').hidden); assert(!d.querySelector('#wx-main').hidden);
