@@ -369,9 +369,12 @@ const shownHow = d => [...d.querySelectorAll('.rg-qr')].map(fig => [...fig.query
 test('The QR help fits where the page is open: WeChat, a phone in another app, or a computer', () => {
   for (const [ua, where] of [['wechatIOS', 'wechat'], ['wechatAndroid', 'wechat'], ['wecom', 'phone'], ['gmailIOS', 'phone'], ['outlookAndroid', 'phone'], ['mac', 'desktop']]) {
     const dom = page('?lang=zh&ref=ISB-7KQ3', { userAgent: UA[ua] }), d = dom.window.document;
-    assert.deepEqual(shownHow(d), [[where], [where]], ua);
-    const [wx, ali] = [...d.querySelectorAll('.rg-qr')].map(fig => [...fig.querySelectorAll('.rg-qr-how')].find(p => !p.hidden).textContent);
+    assert.deepEqual(shownHow(d), [[where], [where], [where]], ua);
+    const [wx, ali, group] = [...d.querySelectorAll('.rg-qr')].map(fig => [...fig.querySelectorAll('.rg-qr-how')].find(p => !p.hidden).textContent);
     if (where === 'wechat') { assert.match(wx, /长按二维码/); assert.match(ali, /微信里无法识别支付宝二维码.*截屏/); }
+    if (where === 'wechat') assert.equal(group, '长按二维码，选择“识别图中二维码”即可进群。');
+    if (where === 'phone') assert.match(group, /截屏.*微信“扫一扫”.*相册/);
+    if (where === 'desktop') assert.equal(group, '请用手机微信扫码。');
     if (where === 'phone') { assert.match(wx, /截屏.*微信“扫一扫”.*相册/); assert.match(ali, /截屏.*支付宝“扫一扫”.*相册/); }
     if (where === 'desktop') { assert.equal(wx, '请用手机微信扫码。'); assert.equal(ali, '请用手机支付宝扫码。'); }
     assert.doesNotMatch(wx + ali, /[{}]/);
@@ -379,8 +382,10 @@ test('The QR help fits where the page is open: WeChat, a phone in another app, o
   }
   // English, in WeChat.
   const dom = page('?lang=en&ref=ISB-7KQ3', { userAgent: UA.wechatIOS }), d = dom.window.document;
-  assert.equal([...d.querySelectorAll('.rg-qr-how')].filter(p => !p.hidden).map(p => p.textContent).join(' | '),
+  assert.equal([...d.querySelectorAll('#step-pay .rg-qr-how')].filter(p => !p.hidden).map(p => p.textContent).join(' | '),
     'Press and hold the code, then choose “Scan QR Code in Image”. | WeChat can’t open Alipay codes. Take a screenshot, then open Alipay, tap Scan, and choose the screenshot from your photos.');
+  assert.equal([...d.querySelectorAll('#step-group .rg-qr-how')].filter(p => !p.hidden).map(p => p.textContent).join(' | '),
+    'Press and hold the code, then choose “Scan QR Code in Image”.');
   dom.window.close();
 });
 
@@ -466,4 +471,93 @@ test('With a larger phone text size, a kept-together run wider than its box is a
   assert(h1runs.some(([c, t]) => c === 'nw-free' && t === '@ International'), 'the too-wide run wraps');
   assert(d.querySelectorAll('.nw').length > 20, 'runs that fit stay together');
   dom.window.close();
+});
+
+test('Step 3: after paying, the parent opens the WeChat group step, with no server call and a way back', async () => {
+  const dom = page('?lang=en', { fetch: async () => ({ ok: true, status: 200, json: async () => ({ ok: true, reference: 'ISB-7KQ3', emailed: false }) }) });
+  const d = dom.window.document, w = dom.window;
+  d.querySelector('#start').click();
+  fill(d, { ...VALID, studentName: 'Leo Wang', isbStudent: 'yes' });
+  d.querySelector('#reg').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  await tick();
+  // Step 2 names three steps, and its "what happens next" no longer promises an invite.
+  assert.deepEqual([...d.querySelectorAll('#step-pay .rg-progress b')].map(b => b.textContent), ['Details', 'Deposit', 'WeChat group']);
+  assert.equal(d.querySelectorAll('.rg-next li')[1].textContent, 'Our team matches your payment and confirms the place.');
+  assert.doesNotMatch(d.querySelector('#step-pay').textContent, /invite/i);
+  assert(d.querySelector('#step-group').hidden, 'the group step never shows before the payment codes');
+  const calls = w.calls.length;
+  assert.equal(d.querySelector('#to-group').textContent, 'I’ve paid the deposit: next, join the parent group');
+  d.querySelector('#to-group').click();
+  assert.equal(w.calls.length, calls, 'no server call and no payment check');
+  assert(!d.querySelector('#step-group').hidden); assert(d.querySelector('#step-pay').hidden);
+  assert.match(w.location.href, /\?lang=en&ref=ISB-7KQ3#group$/);
+  assert.equal(d.activeElement, d.querySelector('#group-title'));
+  assert.deepEqual([...d.querySelectorAll('#step-group .rg-progress li')].map(li => [li.className, li.textContent.trim()]),
+    [['is-done', 'Details'], ['is-done', 'Deposit'], ['', '3 WeChat group']]);
+  // No group QR image (jsdom loads none, as when the file is missing): adding Jing Jing is the main instruction.
+  assert(d.querySelector('#group-qr').hidden);
+  assert(d.querySelector('#wx-alt').hidden);
+  assert.equal(d.querySelector('#wx-main').textContent, 'Add Jing Jing on WeChat and we’ll add you to the group.');
+  assert.equal(d.querySelector('#wxid').textContent, 'jj-xiaohan');
+  assert.doesNotMatch(d.body.textContent, /\bJJ\b/, 'the page says Jing Jing, never JJ');
+  assert.equal(d.querySelector('#step-group .rg-ref-k').textContent, 'Jing Jing’s WeChat ID');
+  assert([...d.querySelectorAll('#wx-main .nw')].some(n => n.textContent.includes('Jing Jing')), 'the name never splits across lines');
+  assert.match(d.querySelector('#group-img').getAttribute('src'), /^\/pay\/wechat-group-qr\.png\?h=\d+$/);
+  // Copy the WeChat ID.
+  let copied = '';
+  Object.defineProperty(w, 'isSecureContext', { value: true, configurable: true });
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async t => { copied = t; } }, configurable: true });
+  d.querySelector('#copy-wx').click(); await tick();
+  assert.equal(copied, 'jj-xiaohan');
+  assert.equal(d.querySelector('#copy-wx-label').textContent, 'Copied');
+  // Chinese.
+  d.querySelector('[data-lang=zh]').click();
+  assert.equal(d.querySelector('#group-title').textContent, '加入家长微信群');
+  assert.equal(d.querySelector('#wx-main').textContent, '请添加 Jing Jing 的微信，我们会拉您进群。');
+  assert.match(w.location.href, /\?lang=zh&ref=ISB-7KQ3#group$/);
+  assert.equal(d.querySelector('#copy-wx-label').textContent, '复制', 'the copied state resets with the language');
+  // Back returns to step 2 with the child's note still there (the phone's back button does the same).
+  d.querySelector('#back-pay').click();
+  await new Promise(r => w.addEventListener('popstate', () => setTimeout(r, 0), { once: true }));
+  assert(!d.querySelector('#step-pay').hidden); assert(d.querySelector('#step-group').hidden);
+  assert.equal(d.querySelector('#note').textContent, 'ISB-Leo Wang-1');
+  assert.match(w.location.href, /#pay$/);
+  // A sibling from step 3: the form again, parent details kept.
+  d.querySelector('#to-group').click();
+  d.querySelector('#step-group .rg-again').click();
+  assert(!d.querySelector('#step-form').hidden);
+  assert.equal(d.querySelector('[name=studentName]').value, '');
+  assert.equal(d.querySelector('[name=parentName]').value, 'Parent');
+  assert.doesNotMatch(w.location.href, /ref=|#group/);
+  assert.doesNotMatch(d.documentElement.outerHTML, /—/, 'no em dashes');
+  w.close();
+});
+
+test('Step 3 reopens from its link; with the group QR image the code shows and adding Jing Jing is the fallback', () => {
+  const dom = page('?lang=zh&ref=ISB-7KQ3#group', { userAgent: UA.wechatIOS }), d = dom.window.document;
+  assert(!d.querySelector('#step-group').hidden); assert(d.querySelector('#step-pay').hidden);
+  assert(d.body.classList.contains('is-pay'), 'phones show the panel first');
+  assert(d.querySelector('#group-qr').hidden);
+  // The image arrives.
+  const img = d.querySelector('#group-img');
+  Object.defineProperty(img, 'naturalWidth', { value: 430, configurable: true });
+  Object.defineProperty(img, 'complete', { value: true, configurable: true });
+  img.dispatchEvent(new dom.window.Event('load'));
+  assert(!d.querySelector('#group-qr').hidden);
+  assert(d.querySelector('#wx-main').hidden);
+  assert.equal(d.querySelector('#wx-alt').textContent, '如果二维码已过期或无法识别，请添加 Jing Jing 的微信（jj-xiaohan），我们会拉您进群。');
+  assert.equal(img.alt, '家长微信群二维码');
+  assert([...d.querySelectorAll('#wx-alt .nw')].some(n => n.textContent.includes('jj-xiaohan')), 'the WeChat ID never breaks at its hyphen');
+  d.querySelector('[data-lang=en]').click();
+  assert.equal(d.querySelector('#wx-alt').textContent, 'If the code has expired or won’t scan, add Jing Jing on WeChat (jj-xiaohan) and we’ll add you to the group.');
+  assert.equal([...d.querySelectorAll('#group-qr .rg-qr-how')].filter(p => !p.hidden).map(p => p.textContent).join(), 'Press and hold the code, then choose “Scan QR Code in Image”.');
+  // The file is replaced by one that fails to load: back to adding Jing Jing.
+  Object.defineProperty(img, 'naturalWidth', { value: 0, configurable: true });
+  img.dispatchEvent(new dom.window.Event('error'));
+  assert(d.querySelector('#group-qr').hidden); assert(!d.querySelector('#wx-main').hidden);
+  dom.window.close();
+  // #group without a valid reference is the start screen, as for #pay.
+  const bad = page('?ref=nope#group'), b = bad.window.document;
+  assert(b.querySelector('#step-group').hidden); assert(!b.querySelector('#step-start').hidden);
+  bad.window.close();
 });
