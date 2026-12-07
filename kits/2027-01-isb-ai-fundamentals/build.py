@@ -189,7 +189,7 @@ def header(lang):
 
 
 def facts(lang):
-    """Two rows of two: icon disc, label, then the value over one supporting line; every part centered on one line."""
+    """Two rows of two: icon disc, then a label stacked over the value and one supporting line."""
     cells = ''.join('<div class="%s fc" data-o="facts"><span class="fi" data-o="fi%d">%s</span><div class="fv"><span class="flab" data-o="fl%d">%s</span><b>%s</b><span class="s">%s</span></div></div>'
                     % (sp, n, ic(i), n, k, v, s) for n, (sp, (i, k, v, s)) in enumerate(zip(['c1-6', 'c7-12'] * 2, C[lang]['facts'])))
     return '<section class="facts g12">%s</section>' % cells
@@ -275,26 +275,24 @@ body { color: var(--tx); }
 :lang(zh) body { font-family: 'Arena Sans SC Punct', 'Geist', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, sans-serif; }
 .nw, .zw { white-space: nowrap; }
 /* header: the v2 navy band with the demo-day photo on the right */
-.kit .top { height: 47mm; }
+.kit .top { height: 46mm; }
 .kit .brandrow { margin-bottom: 3mm; }
 .kit .top h1 { margin: 1.4mm 0 2.4mm; font-size: 19pt; line-height: 1.1; max-width: 118mm; }
 .kit .top h1 em { white-space: nowrap; }
 .kit .photo { left: 104mm; }
 .kit .lede { max-width: 112mm; }
 :lang(zh) .kit .top h1 { font-size: 21pt; line-height: 1.3; } :lang(zh) .kit .top h1 em { font-style: normal; }
-/* key facts: two rows of two; icon disc, label, value over one line, all centered on the row */
-.facts { padding-top: 3.2mm; padding-bottom: 3.2mm; row-gap: 2.6mm; background: #F6F7FA; border-bottom: 1px solid var(--pro-line); align-items: center; }
-.fc { display: grid; grid-template-columns: 8mm minmax(0, 1fr); column-gap: 3mm; align-items: center; min-width: 0; }
-.fi { width: 8mm; height: 8mm; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid var(--pro-line-2); }
-.fi .ic { width: 4.2mm; height: 4.2mm; }
-/* label and value share one baseline; the supporting line sits under the value */
-.fv { display: grid; grid-template-columns: 15.5mm minmax(0, 1fr); column-gap: 2mm; row-gap: .4mm; align-items: baseline; }
-:lang(zh) .fv { grid-template-columns: 9mm minmax(0, 1fr); }
-.flab { grid-row: 1; font: 600 7.2pt/1.2 'Geist', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--pro-action); white-space: nowrap; }
-:lang(zh) .flab { letter-spacing: .04em; font-size: 7.8pt; }
-.fv b { grid-row: 1; grid-column: 2; font: 600 8.8pt/1.3 'Geist', system-ui, sans-serif; color: var(--pro-ink); }
+/* key facts: two rows of two; icon disc, then a small label stacked over the value and one supporting line */
+.facts { padding-top: 3mm; padding-bottom: 3mm; row-gap: 2.8mm; background: #F6F7FA; border-bottom: 1px solid var(--pro-line); align-items: center; }
+.fc { display: grid; grid-template-columns: 9mm minmax(0, 1fr); column-gap: 3.4mm; align-items: center; min-width: 0; }
+.fi { width: 9mm; height: 9mm; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid var(--pro-line-2); }
+.fi .ic { width: 4.4mm; height: 4.4mm; }
+.fv { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: .3mm; }
+.flab { font: 600 7pt/1.2 'Geist', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--pro-action); white-space: nowrap; }
+:lang(zh) .flab { letter-spacing: .04em; font-size: 7.4pt; }
+.fv b { font: 600 8.8pt/1.3 'Geist', system-ui, sans-serif; color: var(--pro-ink); }
 :lang(zh) .fv b { font: 600 9.2pt/1.35 SERIF; }
-.fv .s { grid-row: 2; grid-column: 2; font-size: 8pt; line-height: 1.35; color: var(--tx-2); }
+.fv .s { font-size: 8pt; line-height: 1.35; color: var(--tx-2); }
 /* body: two sections, even gaps */
 .kit .body { padding: 2.6mm 0 2.6mm; justify-content: space-evenly; }
 .kit .sh { margin-bottom: 2.8mm; }
@@ -304,7 +302,7 @@ body { color: var(--tx); }
 .tt { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .tt col.c0 { width: 21mm; }
 :lang(zh) .tt col.c0 { width: 18mm; }
-.tt th, .tt td { text-wrap: pretty; padding: 1.9mm 2.4mm; vertical-align: middle; text-align: left; font-weight: 400; border-bottom: 1px solid var(--pro-line); }
+.tt th, .tt td { text-wrap: pretty; padding: 1.6mm 2.4mm; vertical-align: middle; text-align: left; font-weight: 400; border-bottom: 1px solid var(--pro-line); }
 .tt td { font-size: 8.4pt; line-height: 1.38; color: var(--tx); }
 :lang(zh) .tt td { font-size: 8.6pt; line-height: 1.45; }
 .tt td, .tt th.dh { border-left: 1px solid var(--pro-line); }
@@ -415,8 +413,7 @@ const { chromium } = require('playwright');
     document.querySelectorAll('.num').forEach(e => ink.push({ id: 'num ' + e.textContent, mode: 'hv', o: O(e.firstElementChild), r: R(e) }));
     document.querySelectorAll('mark.tbc').forEach(e => ink.push({ id: 'highlight ' + e.textContent, mode: 'hv', r: R(e), tol: 1.5 }));
     document.querySelectorAll('.sh').forEach(e => ink.push({ id: 'section head ' + e.textContent.slice(0, 20), mode: 'pair', o: O(e.querySelector('.num')), a: { r: R(e.querySelector('.num')) }, b: B(e.querySelector('.sht')) }));
-    document.querySelectorAll('.fc').forEach(e => { ink.push({ id: 'fact icon/text ' + e.textContent.slice(0, 16), mode: 'pair', o: O(e.querySelector('.fi')), a: { r: R(e.querySelector('.fi')) }, b: B(e.querySelector('.fv')) });
-      ink.push({ id: 'fact label/value ' + e.textContent.slice(0, 16), mode: 'pair', o: O(e.querySelector('.flab')), a: B(e.querySelector('.flab')), b: B(e.querySelector('.fv b')) }); });
+    document.querySelectorAll('.fc').forEach(e => { ink.push({ id: 'fact icon/text ' + e.textContent.slice(0, 16), mode: 'pair', o: O(e.querySelector('.fi')), a: { r: R(e.querySelector('.fi')) }, b: B(e.querySelector('.fv')) }); });
     const fs = R(document.querySelector('.facts'));
     ink.push({ id: 'facts strip', mode: 'v', o: 'facts', r: { x: fs.x + 4, y: fs.y + 1, w: fs.w - 8, h: fs.h - 3 } });
     const fcs = [...document.querySelectorAll('.fc')]; [[0, 1], [2, 3]].forEach(([i, j]) => ink.push({ id: 'facts row ' + i, mode: 'pair', a: B(fcs[i].querySelector('.fv')), b: B(fcs[j].querySelector('.fv')) }));
