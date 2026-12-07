@@ -90,7 +90,7 @@ function confirmationEmail(r, reference) {
     `感谢您报名${PROGRAM.zh}。时间为2027年1月5日（周二）至8日（周五），每天9:00至17:00，在 ISB 校园上课。`,
     '',
     `现在支付定金：${FEES.deposit}（总费用${FEES.total}），付款备注：${NOTE.zh(1)}`,
-    `余款：${FEES.balance}，请于${DEADLINE.zh}前付清，付款备注：${NOTE.zh(2)}`,
+    `尾款：${FEES.balance}，请于${DEADLINE.zh}前付清，付款备注：${NOTE.zh(2)}`,
     '',
     `请用微信支付或支付宝付定金，付款备注填写 ${NOTE.zh(1)}（“孩子姓名”请换成报名时登记的姓名），方便我们核对。付款二维码在这里：`,
     payLink(reference, 'zh'),

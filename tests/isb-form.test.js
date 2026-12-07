@@ -140,7 +140,7 @@ test('A stored registration shows the pay step with the payment note, and joins 
   d.querySelector('[data-lang=zh]').click();
   assert.equal(d.querySelector('#note').textContent, 'ISB-Leo Wang-1');
   assert.equal(d.querySelector('.rg-next li').textContent, '支付¥6,000定金，付款时填写上面的备注。');
-  assert.equal(d.querySelectorAll('.rg-next li')[2].textContent, '2026年12月29日（周二）前付清余款¥6,000，付款备注填写 ISB-Leo Wang-2。');
+  assert.equal(d.querySelectorAll('.rg-next li')[2].textContent, '2026年12月29日（周二）前付清尾款¥6,000，付款备注填写 ISB-Leo Wang-2。');
   assert.doesNotMatch(d.querySelector('#step-pay').textContent, /编号/);
   dom.window.close();
 });
@@ -182,7 +182,7 @@ test('The payment copy asks for the child’s name in the note, never the refere
       assert.match(faq, /each child separately, with that child’s own name in the payment note/);
       assert.doesNotMatch(text, /reference/i);
     } else {
-      assert.match(faq, /付款备注请填写：ISB-孩子姓名-1（定金）\/ ISB-孩子姓名-2（余款）。/);
+      assert.match(faq, /付款备注请填写：ISB-孩子姓名-1（定金）\/ ISB-孩子姓名-2（尾款）。/);
       assert.match(faq, /付款备注里分别填写各自孩子的姓名/);
       assert.doesNotMatch(text, /编号/);
     }
@@ -220,7 +220,7 @@ test('The email link opens the pay step with the generic note; anything else in 
   assert(!d.querySelector('#step-pay').hidden);
   assert.equal(d.querySelector('#note').textContent, 'ISB-孩子姓名-1');
   assert.equal(d.querySelector('#note-memo').textContent, 'ISB-孩子姓名-1');
-  assert.equal(d.querySelectorAll('.rg-next li')[2].textContent, '2026年12月29日（周二）前付清余款¥6,000，付款备注填写 ISB-孩子姓名-2。');
+  assert.equal(d.querySelectorAll('.rg-next li')[2].textContent, '2026年12月29日（周二）前付清尾款¥6,000，付款备注填写 ISB-孩子姓名-2。');
   assert(d.querySelector('#copy').hidden, 'a pattern is not offered for pasting');
   assert(d.querySelector('#note-help').hidden); assert(!d.querySelector('#note-help-generic').hidden);
   assert.equal(d.querySelector('#pay-title').textContent, '支付定金');
