@@ -167,6 +167,11 @@ test('Slack gets the reference, parent, grade and school, never the student name
   assert.equal(mail.body.reply_to, 'contact@arenaschool.org');
   for (const needed of [res.data.reference, '¥6,000', '¥12,000', 'December 29, 2026', '2026年12月29日', 'register?lang=en&ref=' + res.data.reference + '#pay']) assert(mail.body.text.includes(needed), needed);
   assert(!mail.body.text.includes('Student Secret'));
+  // The email gives the note pattern (the child's name stays out of email) and never asks for the reference in the note.
+  for (const needed of ['Payment note: ISB-[child’s name]-1', 'Payment note: ISB-[child’s name]-2', '付款备注：ISB-孩子姓名-1', '付款备注：ISB-孩子姓名-2']) assert(mail.body.text.includes(needed), needed);
+  assert.doesNotMatch(mail.body.text, new RegExp('(put|填写) ' + res.data.reference));
+  assert(!mail.body.subject.includes(res.data.reference));
+  assert.doesNotMatch(slack.body.text, /by reference/);
   assert(!mail.body.html.includes('<!channel>'), 'email HTML is escaped');
   assert.equal(res.data.emailed, true);
 });

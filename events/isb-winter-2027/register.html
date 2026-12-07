@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="format-detection" content="telephone=no">
 <!-- Unlisted registration page (fees allowed here only). Linked from the registration email, never from the nav,
-     footer or any public page. Payment is matched by reference by hand; see events/isb-winter-2027/registrations. -->
+     footer or any public page. Payments are matched by hand by their note, ISB-[child's name]-1 for the deposit and
+     ISB-[child's name]-2 for the balance; see events/isb-winter-2027/registrations. -->
 <title>Register · AI Fundamentals for Students @ International School of Beijing</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
 <link rel="stylesheet" href="/fonts/fonts.css">
@@ -151,15 +152,16 @@
       <p class="rg-pay-lede" data-en="Your registration is saved. We confirm the place once the deposit arrives." data-zh="报名信息已保存。收到定金后，我们会确认孩子的名额。">Your registration is saved. We confirm the place once the deposit arrives.</p>
 
       <div class="rg-ref">
-        <p class="rg-ref-k" data-en="Your registration reference" data-zh="报名编号">Your registration reference</p>
+        <p class="rg-ref-k" data-en="Payment note (备注) for the deposit" data-zh="定金付款备注">Payment note (备注) for the deposit</p>
         <div class="rg-ref-row">
-          <output id="ref" class="rg-ref-v" aria-live="off"></output>
+          <output id="note" class="rg-ref-v" aria-live="off"></output>
           <button type="button" class="rg-copy" id="copy">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
             <span id="copy-label" data-en="Copy" data-zh="复制">Copy</span>
           </button>
         </div>
-        <p class="rg-ref-help" data-en="Paste it into the payment note (备注) so we can match your payment." data-zh="付款时请把编号粘贴到备注里，方便我们核对。">Paste it into the payment note (备注) so we can match your payment.</p>
+        <p class="rg-ref-help" id="note-help" data-en="Paste it into the payment note so we can match your deposit." data-zh="付定金时请把它粘贴到付款备注里，方便我们核对。">Paste it into the payment note so we can match your deposit.</p>
+        <p class="rg-ref-help" id="note-help-generic" hidden data-en="Use your child’s name as you entered it in the form, so we can match your payment." data-zh="请填写报名时登记的孩子姓名，方便我们核对。">Use your child’s name as you entered it in the form, so we can match your payment.</p>
       </div>
 
       <div class="rg-amount">
@@ -184,14 +186,14 @@
             <p data-en="Scan it with Alipay. On this phone, save the image, then use Scan in Alipay and pick it from your photos." data-zh="用支付宝扫码。在本机上可先保存图片，再在支付宝“扫一扫”里从相册选择。">Scan it with Alipay. On this phone, save the image, then use Scan in Alipay and pick it from your photos.</p>
           </figure>
         </div>
-        <p class="rg-qr-memo"><span data-en="Amount" data-zh="金额">Amount</span> <b class="rg-amt">¥6,000</b> <span class="rg-dot">·</span> <span data-en="Note" data-zh="备注">Note</span> <b id="ref-memo"></b></p>
+        <p class="rg-qr-memo"><span data-en="Amount" data-zh="金额">Amount</span> <b class="rg-amt">¥6,000</b> <span class="rg-dot">·</span> <span data-en="Note" data-zh="备注">Note</span> <b id="note-memo"></b></p>
       </div>
 
       <h3 class="rg-h3" data-en="What happens next" data-zh="接下来">What happens next</h3>
       <ol class="rg-next">
-        <li data-en="Pay ¥6,000 with your reference in the payment note." data-zh="支付¥6,000，并在付款备注中填写报名编号。">Pay ¥6,000 with your reference in the payment note.</li>
+        <li data-en="Pay ¥6,000 with the note above." data-zh="支付¥6,000定金，付款时填写上面的备注。">Pay ¥6,000 with the note above.</li>
         <li data-en="Our team matches your payment, confirms the place, and sends the invite to the parent WeChat group." data-zh="我们的团队核对付款后确认名额，并发送家长微信群的邀请。">Our team matches your payment, confirms the place, and sends the invite to the parent WeChat group.</li>
-        <li data-en="Pay the ¥6,000 balance by Tuesday, December 29, 2026." data-zh="2026年12月29日（周二）前付清余款¥6,000。">Pay the ¥6,000 balance by Tuesday, December 29, 2026.</li>
+        <li data-note data-en="By Tuesday, December 29, 2026, pay the ¥6,000 balance with {2} in the note." data-zh="2026年12月29日（周二）前付清余款¥6,000，付款备注填写 {2}。">Pay the ¥6,000 balance by Tuesday, December 29, 2026.</li>
       </ol>
       <p class="rg-emailed" id="emailed" hidden><span data-en="We have also emailed these details to:" data-zh="我们也已把以上信息发送到：">We have also emailed these details to:</span> <b id="emailed-to"></b></p>
       <p class="rg-fine"><span data-en="Questions? Email" data-zh="如有问题，请发邮件至">Questions? Email</span> <a href="mailto:contact@arenaschool.org">contact@arenaschool.org</a><span data-en="." data-zh="。">.</span></p>
@@ -217,11 +219,11 @@
     </details>
     <details>
       <summary><span data-en="How do payment and the deadline work?" data-zh="怎么付款？截止日期是哪天？">How do payment and the deadline work?</span><svg class="rg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <p data-en="Pay the ¥6,000 deposit by WeChat Pay or Alipay when you register, with your reference in the payment note. We confirm the place once it arrives. The ¥6,000 balance is due Tuesday, December 29, 2026." data-zh="报名时用微信支付或支付宝付¥6,000定金，并在备注中填写报名编号，我们收到后确认名额。余款¥6,000请于2026年12月29日（周二）前付清。">Pay the ¥6,000 deposit by WeChat Pay or Alipay when you register, with your reference in the payment note. We confirm the place once it arrives. The ¥6,000 balance is due Tuesday, December 29, 2026.</p>
+      <p data-en="Pay the ¥6,000 deposit by WeChat Pay or Alipay when you register. We confirm the place once it arrives. The ¥6,000 balance is due Tuesday, December 29, 2026. Payment notes: ISB-[child’s name]-1 for the deposit and ISB-[child’s name]-2 for the balance." data-zh="报名时用微信支付或支付宝付¥6,000定金，我们收到后确认名额。余款¥6,000请于2026年12月29日（周二）前付清。付款备注请填写：ISB-孩子姓名-1（定金）/ ISB-孩子姓名-2（余款）。">Pay the ¥6,000 deposit by WeChat Pay or Alipay when you register. We confirm the place once it arrives. The ¥6,000 balance is due Tuesday, December 29, 2026. Payment notes: ISB-[child’s name]-1 for the deposit and ISB-[child’s name]-2 for the balance.</p>
     </details>
     <details>
       <summary><span data-en="Registering more than one child?" data-zh="要为两个孩子报名？">Registering more than one child?</span><svg class="rg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <p data-en="Fill in the form once for each child. Each registration gets its own reference, so pay each deposit with its own reference in the note." data-zh="请为每个孩子各填一份。每份报名都有自己的编号，付定金时请分别在备注中填写对应的编号。">Fill in the form once for each child. Each registration gets its own reference, so pay each deposit with its own reference in the note.</p>
+      <p data-en="Fill in the form once for each child. Pay for each child separately, with that child’s own name in the payment note." data-zh="请为每个孩子各填一份，并分开付款，付款备注里分别填写各自孩子的姓名。">Fill in the form once for each child. Pay for each child separately, with that child’s own name in the payment note.</p>
     </details>
   </section>
 </main>

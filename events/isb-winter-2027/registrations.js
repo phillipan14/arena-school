@@ -7,6 +7,10 @@
   const LABEL = { registered: 'Registered', deposit: 'Deposit received', paid: 'Paid in full' };
   const STATUSES = Object.keys(LABEL);
   let records = [], filter = 'all', loading = false, saving = 0;
+  // The payment notes parents were shown (register.js): ISB-[child's name]-1 for the deposit, -2 for the balance,
+  // with the name trimmed and inner spaces collapsed. The reference stays the record key.
+  const noteName = name => String(name ?? '').replace(/\s+/g, ' ').trim();
+  const payNote = (name, n) => noteName(name) ? `ISB-${noteName(name)}-${n}` : '';
 
   const time = v => v ? new Date(v).toLocaleString('en-GB', { timeZone: 'Asia/Shanghai', hour12: false, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   function el(tag, text, cls) { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; }
@@ -34,7 +38,7 @@
 
   function haystack(r) {
     const g = r.registration;
-    return [r.reference, g.parentName, g.email, g.contact, g.studentName, g.school, g.pickupNames, g.notes].join(' ').toLocaleLowerCase();
+    return [r.reference, payNote(g.studentName, 1), payNote(g.studentName, 2), g.parentName, g.email, g.contact, g.studentName, g.school, g.pickupNames, g.notes].join(' ').toLocaleLowerCase();
   }
 
   function statusCell(r) {
@@ -63,7 +67,7 @@
   }
 
   function render() {
-    const q = $('#search').value.trim().toLocaleLowerCase();
+    const q = noteName($('#search').value).toLocaleLowerCase();
     const visible = records.filter(r => (filter === 'all' || r.status === filter) && (!q || haystack(r).includes(q)));
     $('#shown').textContent = `Showing ${visible.length} of ${records.length} registrations, newest first.`;
     const rows = $('#rows'); rows.replaceChildren();
@@ -74,13 +78,16 @@
     for (const r of visible) {
       const g = r.registration, tr = el('tr');
       const contact = el('td', undefined, 'ad-contact'); contact.append(el('span', g.email), el('small', g.contact));
+      // The student's name, then the notes the parent was shown for the deposit and the balance.
+      const student = el('td', undefined, 'ad-student'); student.append(el('span', g.studentName, 'ad-student-name'));
+      for (const [n, label] of [[1, 'Deposit'], [2, 'Balance']]) { const line = el('span', undefined, 'ad-note'); line.append(el('small', label), el('code', payNote(g.studentName, n))); student.append(line); }
       tr.append(
         el('td', r.reference),
         el('td', time(r.submittedAt), 'ad-nowrap'),
         statusCell(r),
         el('td', g.parentName),
         contact,
-        el('td', g.studentName),
+        student,
         el('td', g.grade, 'ad-nowrap'),
         el('td', g.school),
         el('td', g.isbStudent === 'yes' ? 'Yes' : 'No', 'ad-nowrap'),
@@ -109,8 +116,8 @@
   // Spreadsheet-safe CSV: values that start with = + - @ tab or CR are prefixed with ' so they are not run as formulas.
   const cell = v => '"' + String(v ?? '').replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"';
   function csv(list) {
-    const head = ['Reference', 'Submitted (Beijing time)', 'Status', 'Status updated', 'Parent or guardian', 'Email', 'WeChat or phone', 'Student', 'Grade', 'School', 'ISB student', 'Drop-off and pick-up adults', 'Allergies or notes', 'Form language'];
-    const rows = list.map(r => { const g = r.registration; return [r.reference, time(r.submittedAt), LABEL[r.status] || r.status, time(r.statusUpdatedAt), g.parentName, g.email, g.contact, g.studentName, g.grade, g.school, g.isbStudent === 'yes' ? 'Yes' : 'No', g.pickupNames, g.notes, g.lang]; });
+    const head = ['Reference', 'Submitted (Beijing time)', 'Status', 'Status updated', 'Parent or guardian', 'Email', 'WeChat or phone', 'Student', 'Deposit payment note', 'Balance payment note', 'Grade', 'School', 'ISB student', 'Drop-off and pick-up adults', 'Allergies or notes', 'Form language'];
+    const rows = list.map(r => { const g = r.registration; return [r.reference, time(r.submittedAt), LABEL[r.status] || r.status, time(r.statusUpdatedAt), g.parentName, g.email, g.contact, g.studentName, payNote(g.studentName, 1), payNote(g.studentName, 2), g.grade, g.school, g.isbStudent === 'yes' ? 'Yes' : 'No', g.pickupNames, g.notes, g.lang]; });
     return '﻿' + [head, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
   }
 
@@ -137,7 +144,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  window.__isbAdmin = { csv, cell };
+  window.__isbAdmin = { csv, cell, payNote };
   load(true);
   setInterval(() => {
     const active = document.activeElement && document.activeElement.tagName === 'SELECT';

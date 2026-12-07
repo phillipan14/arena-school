@@ -40,6 +40,11 @@
 .ad-table td.ad-empty { text-align: center; color: var(--pro-muted); padding: var(--space-6); }
 .ad-table td small { display: block; color: var(--pro-muted); }
 .ad-table td.ad-contact span { white-space: nowrap; }
+/* Student cell: the name, then the expected payment notes (deposit, balance) to match by eye. */
+.ad-table td.ad-student { white-space: normal; min-width: 170px; }
+.ad-table td.ad-student span { display: block; }
+.ad-table td.ad-student .ad-note { margin-top: var(--space-2); }
+.ad-table td.ad-student code { font-family: var(--font-mono); font-weight: 600; color: var(--pro-ink); }
 .ad-table select { min-height: 44px; padding: 6px 34px 6px 10px; font-size: var(--text-sm); width: 168px; background-position: right 8px center; }
 .ad-table select[data-status="deposit"] { border-color: var(--pro-ink-2); background-color: #EEF3FB; }
 .ad-table select[data-status="paid"] { border-color: var(--ok); background-color: #EDF7F0; }

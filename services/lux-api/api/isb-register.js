@@ -29,6 +29,9 @@ const fail = (res, code, key, field) => res.status(code).json({ ok: false, field
 
 const clean = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, max) : '';
 const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+// Payment notes: parents put ISB-[child's name]-1 (deposit) and -2 (balance) in the WeChat Pay or Alipay note; the
+// register page shows them with the name filled in. The email keeps the pattern, so it never carries the child's name.
+const NOTE = { en: n => `ISB-[child’s name]-${n}`, zh: n => `ISB-孩子姓名-${n}` };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escHtml = s => esc(s).replace(/"/g, '&quot;');
 
@@ -58,7 +61,7 @@ function slackText(r, reference) {
     `Reference: ${reference}`,
     `Parent: ${esc(r.parentName)}`,
     `Grade ${esc(r.grade)} · ${esc(r.school)}`,
-    'Deposit pending. Match it by reference in the private registrations view.',
+    'Deposit pending. Match it by its payment note in the private registrations view.',
   ].join('\n');
 }
 
@@ -70,15 +73,14 @@ function confirmationEmail(r, reference) {
     '',
     `Thank you for registering for ${PROGRAM.en}, Tuesday to Friday, January 5 to 8, 2027, 9:00 to 17:00, on the ISB campus.`,
     '',
-    `Your registration reference: ${reference}`,
-    `Deposit to pay now: ${FEES.deposit} (total fee ${FEES.total})`,
-    `Balance: ${FEES.balance}, due ${DEADLINE.en}`,
+    `Deposit to pay now: ${FEES.deposit} (total fee ${FEES.total}). Payment note: ${NOTE.en(1)}`,
+    `Balance: ${FEES.balance}, due ${DEADLINE.en}. Payment note: ${NOTE.en(2)}`,
     '',
-    `Pay the deposit by WeChat Pay or Alipay and put ${reference} in the payment note, so we can match it. The payment codes are here:`,
+    `Pay the deposit by WeChat Pay or Alipay with ${NOTE.en(1)} in the payment note, using your child’s name as you entered it in the form, so we can match it. The payment codes are here:`,
     payLink(reference, 'en'),
     '',
     'Once the deposit arrives, our team will confirm your child’s place and send the invite to the parent WeChat group.',
-    'Questions? Reply to this email.',
+    `Questions? Reply to this email. Your registration reference is ${reference}.`,
     '',
     'The Arena School team',
   ];
@@ -87,15 +89,14 @@ function confirmationEmail(r, reference) {
     '',
     `感谢您报名${PROGRAM.zh}。时间为2027年1月5日（周二）至8日（周五），每天9:00至17:00，在 ISB 校园上课。`,
     '',
-    `报名编号：${reference}`,
-    `现在支付定金：${FEES.deposit}（总费用${FEES.total}）`,
-    `余款：${FEES.balance}，请于${DEADLINE.zh}前付清`,
+    `现在支付定金：${FEES.deposit}（总费用${FEES.total}），付款备注：${NOTE.zh(1)}`,
+    `余款：${FEES.balance}，请于${DEADLINE.zh}前付清，付款备注：${NOTE.zh(2)}`,
     '',
-    `请用微信支付或支付宝付定金，并在付款备注中填写 ${reference}，方便我们核对。付款二维码在这里：`,
+    `请用微信支付或支付宝付定金，付款备注填写 ${NOTE.zh(1)}（“孩子姓名”请换成报名时登记的姓名），方便我们核对。付款二维码在这里：`,
     payLink(reference, 'zh'),
     '',
     '收到定金后，我们的团队会确认孩子的名额，并发送家长微信群的邀请。',
-    '如有问题，直接回复这封邮件即可。',
+    `如有问题，直接回复这封邮件即可。您的报名编号是 ${reference}。`,
     '',
     'Arena School 团队',
   ];
@@ -104,8 +105,8 @@ function confirmationEmail(r, reference) {
   const block = lines => lines.map(l => l ? `<p style="margin:0 0 12px">${escHtml(l).replace(/(https:\/\/\S+)/g, '<a href="$1" style="color:#22458A">$1</a>')}</p>` : '').join('');
   const html = `<div style="font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;color:#111827;max-width:560px">${block(first)}<hr style="border:0;border-top:1px solid #E2E6EE;margin:24px 0">${block(second)}</div>`;
   const subject = r.lang === 'zh'
-    ? `报名编号 ${reference} · ${PROGRAM.zh}`
-    : `Your registration reference ${reference} · ${PROGRAM.en}`;
+    ? `报名信息与付款方式 · ${PROGRAM.zh}`
+    : `Your registration and how to pay · ${PROGRAM.en}`;
   return { subject, text, html };
 }
 
@@ -176,4 +177,4 @@ module.exports = async function handler(req, res) {
   return res.status(200).json({ ok: true, reference: saved.reference, emailed: email.status === 'fulfilled' && email.value === true });
 };
 
-module.exports._test = { validate, slackText, confirmationEmail, payLink, hits, FieldError };
+module.exports._test = { validate, slackText, confirmationEmail, payLink, NOTE, hits, FieldError };
