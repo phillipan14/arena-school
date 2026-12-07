@@ -76,12 +76,35 @@ html[lang="zh-CN"] .rg-t2 { display: block; }
 .rg-h3 { font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--pro-muted); margin: var(--space-6) 0 var(--space-3); }
 html[lang="zh-CN"] .rg-h3 { letter-spacing: .04em; font-size: 13px; }
 
-/* The four days: the date above each day's focus; 2 x 2 on phones, one 4-up track on wider screens */
-.rg-days { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-5); }
-.rg-days li { display: flex; flex-direction: column; gap: 2px; padding-top: var(--space-3); border-top: 2px solid var(--pro-ink-tint); min-width: 0; }
-.rg-days li:first-child { border-top-color: var(--pro-ink-2); }
-.rg-days small { font-size: 13px; color: var(--pro-muted); font-variant-numeric: tabular-nums; line-height: 1.4; }
-.rg-days span { font-weight: 500; color: var(--pro-ink); line-height: 1.4; }
+/* The four days: the one-pager's timetable. A time column, one column per day; lunch and the end of the day span
+   all four. Day 4 (launch and present) is navy. Narrow screens scroll it sideways with the time column pinned. */
+.rg-days-lede { color: var(--pro-soft); font-size: 15px; margin-bottom: var(--space-4); max-width: 64ch; }
+.rg-tt-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.rg-tt-wrap:focus-visible { outline-offset: 2px; }
+.rg-tt { width: 100%; min-width: 680px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px; }
+.rg-tt col.c0 { width: 88px; }
+html[lang="zh-CN"] .rg-tt col.c0 { width: 70px; }
+.rg-tt th, .rg-tt td { padding: 10px; vertical-align: middle; text-align: left; font-weight: 400; border-bottom: 1px solid var(--pro-line); line-height: 1.4; color: var(--pro-text); }
+.rg-tt td { border-left: 1px solid var(--pro-line); }
+.rg-tt thead th, .rg-tt thead td { padding: 10px 10px 12px; border-bottom-color: var(--pro-line-2); }
+.rg-tt thead th.dh { border-top: 3px solid var(--pro-action); background: #EEF2F9; border-left: 1px solid #fff; vertical-align: top; }
+.rg-tt .dh > small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pro-action); white-space: nowrap; line-height: 1.3; }
+html[lang="zh-CN"] .rg-tt .dh > small { letter-spacing: .02em; }
+.rg-tt .dh > b { display: block; margin-top: 3px; font: 500 17px/1.2 var(--font-display); color: var(--pro-ink); text-wrap: balance; }
+html[lang="zh-CN"] .rg-tt .dh > b { font: 600 16px/1.35 var(--font-body); }
+.rg-tt thead th.d4 { background: var(--pro-ink); border-top-color: var(--pro-ink); }
+.rg-tt .d4 > small { color: #C9D6F2; } .rg-tt .d4 > b { color: #fff; }
+.rg-tt .tm { position: sticky; left: 0; z-index: 1; background: #fff; }
+.rg-tt .corner { position: sticky; left: 0; z-index: 1; background: #fff; border-left: 0; }
+.rg-tt .tm > b { display: block; font-weight: 700; color: var(--pro-action); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rg-tt .tm > span { display: block; font-size: 12px; color: var(--pro-soft); white-space: nowrap; }
+.rg-tt tr.lesson td { font: 500 14px/1.3 var(--font-display); color: var(--pro-ink); text-wrap: balance; }
+html[lang="zh-CN"] .rg-tt tr.lesson td { font: 500 13px/1.45 var(--font-body); }
+.rg-tt tr.lunch th, .rg-tt tr.lunch td { background: var(--pro-alt); }
+.rg-tt tr.lunch td, .rg-tt tr.end td { border-left-color: transparent; }
+.rg-tt tr.end th, .rg-tt tr.end td { border-bottom: 0; }
+.rg-tt td.final { background: var(--pro-ink); color: #fff; border-left-color: var(--pro-ink); }
+.rg-tt .final > .ct { display: block; margin-bottom: 2px; font-weight: 700; color: #C9D6F2; font-variant-numeric: tabular-nums; }
 
 .rg-pdf { margin-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .rg-pdf a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-weight: 500; }
@@ -164,8 +187,11 @@ input:not([type=radio]):focus, select:focus, textarea:focus { outline: none; bor
 .rg-pay-lede { color: var(--pro-soft); margin: calc(-1 * var(--space-3)) 0 var(--space-5); }
 .rg-ref { background: var(--pro-alt); border-radius: var(--radius-card); padding: var(--space-4); }
 .rg-ref-k { font-size: var(--text-sm); color: var(--pro-soft); }
-.rg-ref-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-1) 0 var(--space-2); }
-.rg-ref-v { white-space: nowrap; font-family: var(--font-mono); font-size: clamp(28px, 8vw, 34px); font-weight: 600; letter-spacing: .08em; color: var(--pro-ink); font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+/* The payment note on its own line (a long name wraps only between its words), Copy below it: the same layout for
+   every name length and width, since the note beside the button would fit for some names and not others. */
+.rg-ref-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: var(--space-1) 0 var(--space-3); }
+.rg-ref-v { max-width: 100%; font-family: var(--font-mono); font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: .01em; color: var(--pro-ink); font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+.rg-ref-v.is-long { font-size: 20px; }
 .rg-copy {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-4);
   border: 1px solid var(--pro-line-2); border-radius: var(--radius-ctl); background: #fff; color: var(--pro-ink);
@@ -228,10 +254,8 @@ input:not([type=radio]):focus, select:focus, textarea:focus { outline: none; bor
 }
 @media (min-width: 760px) {
   .rg-facts { column-gap: var(--space-6); }
-  .rg-days { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 }
 @media (min-width: 980px) and (max-width: 1179px) {
-  .rg-days { grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-5); }
   .rg.rg { grid-template-columns: minmax(0, 1fr) 360px; column-gap: var(--space-7); }
   .rg h1 { font-size: 34px; }
 }
@@ -247,6 +271,9 @@ input:not([type=radio]):focus, select:focus, textarea:focus { outline: none; bor
   .rg-info { grid-area: info; }
   .rg-faq { grid-area: faq; margin-top: var(--space-7); }
   .rg-panel { grid-area: panel; align-self: start; }
+}
+@media (min-width: 1180px) {
+  .rg-tt { min-width: 0; }   /* the 672px column holds the whole timetable */
   .rg-panel.is-start { position: sticky; top: var(--space-5); }
 }
 @media print {

@@ -1,5 +1,7 @@
 // ISB winter 2027 registration: language, the three steps (start, form, pay), validation and submission.
-// The reference comes from the server after the registration is stored; it is shown with textContent only.
+// The reference comes from the server after the registration is stored and is only the record key (and the ?ref= link).
+// Parents put ISB-[child's name]-1 (deposit) and -2 (balance) in the payment note, built here from the name they typed.
+// Every value is shown with textContent only, and the student's name is never logged or put in the URL.
 (() => {
   'use strict';
   const API = '/api/isb-register';
@@ -19,8 +21,12 @@
     server: ['We could not save your registration just now. Please try again. Your answers are still on this page.', '暂时无法保存报名，请稍后重试。您填写的内容仍保留在本页。'],
     busy: ['Saving…', '正在提交…'],
     copied: ['Copied', '已复制'],
-    copyFail: ['Press and hold the reference to copy it', '长按编号即可复制'],
+    copyFail: ['Press and hold the note to copy it', '长按备注即可复制'],
   };
+  // The payment note. Same rule as the team view (registrations.js): trim, collapse inner spaces.
+  const noteName = name => String(name ?? '').replace(/\s+/g, ' ').trim();
+  const payNote = (name, n) => noteName(name) ? `ISB-${noteName(name)}-${n}` : '';
+  const GENERIC = ['ISB-[child’s name]-', 'ISB-孩子姓名-'];   // when the pay step is reopened without the name
   const TITLE = ['Register · AI Fundamentals for Students @ International School of Beijing', '报名 · 学生AI基础营 · 北京顺义国际学校'];
 
   const params = new URLSearchParams(location.search);
@@ -30,23 +36,49 @@
   let statusMsg = null;     // [en, zh]
   let busy = false;
   let reference = '';
+  let studentName = '';     // as typed on this screen; empty when the pay step is reopened from a link
   let submissionId = newId();
   let copyTimer;
 
   const pick = pair => pair[lang === 'zh' ? 1 : 0];
 
-  // Text with no awkward breaks: dates, amounts, ranges and references never split, and the last two words
+  // Text with no awkward breaks: dates, amounts, ranges and payment notes never split, and the last two words
   // (English) or last four characters (Chinese) stay together, so no line ends with a lone word. DOM only, no HTML.
-  const KEEP = /(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday), )?(?:January|December) \d{1,2}(?: to \d{1,2})?(?:, \d{4})?|\d{4}年\d{1,2}月\d{1,2}日(?:（周.）)?(?:至\d{1,2}日(?:（周.）)?)?|\d{1,2}月\d{1,2}日 周.|(?:Tue|Wed|Thu|Fri) · Jan \d|¥[\d,]+|ISB-[A-Z0-9]{4}|\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+/g;
+  // A payment note, ISB-[name]-1 or -2: the name's words, each stopping before a -1 or -2 that ends a word.
+  const NOTE_END = '-[12](?![^\\s，。、：；（）“”.,;:!?])';
+  const NOTE_WORD = `(?:(?!${NOTE_END})[^\\s，。、：；（）“”])+`;
+  const KEEP = new RegExp([
+    String.raw`(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday), )?(?:January|December) \d{1,2}(?: to \d{1,2})?(?:, \d{4})?|\d{4}年\d{1,2}月\d{1,2}日(?:（周.）)?(?:至\d{1,2}日(?:（周.）)?)?|\d{1,2}月\d{1,2}日 周.|(?:Tue|Wed|Thu|Fri) · Jan \d|¥[\d,]+`,
+    `ISB-${NOTE_WORD}(?: ${NOTE_WORD})*?${NOTE_END}`,
+    String.raw`\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+`,
+  ].join('|'), 'g');
   const PUNCT = /[\s，。、：；？！（）“”.,:;?!()]/;
   const segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
-  function setText(el, text) {
+  // A payment note (ISB-[name]-1) stays on one line. A long one may wrap only between the name's words, with
+  // "ISB-" kept on the first word and "-1" on the last; `split` is the length from which that is allowed.
+  // Chinese copy may mark its phrases as {…}{…} (as the one-pager does): each phrase stays on one line, and the
+  // braces are never shown.
+  function setText(el, text, { split = 32 } = {}) {
     text = String(text ?? '');
+    const groups = [];
+    if (/[{}]/.test(text)) {
+      let plain = '';
+      for (const part of text.split(/([{}])/)) {
+        if (part === '{') groups.push([plain.length, plain.length]);
+        else if (part === '}') { if (groups.length) groups[groups.length - 1][1] = plain.length; }
+        else plain += part;
+      }
+      text = plain;
+    }
     // Flex and grid containers would turn each run into its own item, so they keep plain text.
     if (/flex|grid/.test(getComputedStyle(el).display)) { el.textContent = text; return; }
     const tail = !el.closest('h1');   // titles break at their own phrase boundary
-    const ranges = [];   // [start, end) runs that must not break inside
-    for (const m of text.matchAll(KEEP)) ranges.push([m.index, m.index + m[0].length]);
+    const ranges = groups.filter(([s, e]) => e > s);   // [start, end) runs that must not break inside
+    for (const m of text.matchAll(KEEP)) {
+      const s = m.index, e = s + m[0].length;
+      if (m[0].startsWith('ISB-') && m[0].length >= split && m[0].includes(' ')) ranges.push([s, s + m[0].indexOf(' ')], [s + m[0].lastIndexOf(' ') + 1, e]);
+      else ranges.push([s, e]);
+    }
     const cjkShare = (text.match(/[\u3400-\u9fff]/g) || []).length / Math.max(1, text.replace(/\s/g, '').length);
     if (cjkShare > 0.3) {
       // Chinese: never break inside a word, and end on at least four characters.
@@ -98,7 +130,8 @@
     const zh = lang === 'zh';
     document.documentElement.lang = zh ? 'zh-CN' : 'en';
     document.title = pick(TITLE);
-    document.querySelectorAll('[data-en]').forEach(n => { if (n.tagName === 'OPTION') n.textContent = n.dataset[lang]; else setText(n, n.dataset[lang]); });
+    document.querySelectorAll('[data-en]').forEach(n => { if (n.tagName === 'OPTION') n.textContent = n.dataset[lang]; else if (!n.hasAttribute('data-note')) setText(n, n.dataset[lang]); });
+    renderNote();
     document.querySelectorAll('[data-alt-en]').forEach(n => { n.alt = zh ? n.dataset.altZh : n.dataset.altEn; });
     document.querySelectorAll('[data-href-en]').forEach(n => { n.setAttribute('href', zh ? n.dataset.hrefZh : n.dataset.hrefEn); });
     document.querySelectorAll('[data-lang-en]').forEach(n => { n.lang = zh ? n.dataset.langZh : n.dataset.langEn; });
@@ -137,10 +170,23 @@
     reveal(panel);
     $('#form-title').focus({ preventScroll: true });
   }
-  function showPay(ref, emailedTo) {
+  // The deposit note (-1) and balance note (-2) for this child, or the generic pattern when the name is not known.
+  const note = n => payNote(studentName, n) || pick(GENERIC) + n;
+  function renderNote() {
+    const known = Boolean(noteName(studentName));
+    const deposit = note(1);
+    setText($('#note'), deposit, { split: 0 });
+    $('#note').classList.toggle('is-long', deposit.length > 18);
+    setText($('#note-memo'), deposit);
+    $('#copy').hidden = !known;   // a pattern is not something to paste
+    $('#note-help').hidden = !known;
+    $('#note-help-generic').hidden = known;
+    document.querySelectorAll('[data-note]').forEach(n => setText(n, n.dataset[lang].replace(/\{([12])\}/g, (_, k) => note(k))));
+  }
+  function showPay(ref, emailedTo, name) {
     reference = ref;
-    $('#ref').textContent = ref;
-    $('#ref-memo').textContent = ref;
+    studentName = noteName(name);
+    renderNote();
     $('#emailed').hidden = !emailedTo;
     $('#emailed-to').textContent = emailedTo || '';
     show('pay');
@@ -234,7 +280,7 @@
       }
       subscribe(v.email);
       submissionId = newId();
-      showPay(out.reference, out.emailed ? v.email : '');
+      showPay(out.reference, out.emailed ? v.email : '', v.studentName);
       reveal(panel);
       $('#pay-title').focus({ preventScroll: true });
     } finally {
@@ -247,10 +293,12 @@
   async function copyRef() {
     const btn = $('#copy'), label = $('#copy-label');
     let ok = false;
-    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(reference); ok = true; } } catch { ok = false; }
+    const text = payNote(studentName, 1);
+    if (!text) return;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch { ok = false; }
     if (!ok) {
       try {
-        const range = document.createRange(); range.selectNodeContents($('#ref'));
+        const range = document.createRange(); range.selectNodeContents($('#note'));
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
         ok = document.execCommand('copy');
       } catch { ok = false; }
@@ -297,7 +345,7 @@
     e.preventDefault();
     // A sibling: keep the parent's details, clear the student's.
     for (const k of ['studentName', 'grade', 'notes']) field(k).value = '';
-    reference = ''; errors = {}; statusMsg = null;
+    reference = ''; studentName = ''; errors = {}; statusMsg = null;
     show('form'); renderErrors(); syncUrl();
     reveal(panel);
     $('#form-title').focus({ preventScroll: true });
@@ -306,7 +354,7 @@
   selectTab(/AlipayClient/i.test(navigator.userAgent) ? $('#tab-alipay') : $('#tab-wechat'));
   syncPickup();
   const linked = (params.get('ref') || '').toUpperCase();
-  if (REF.test(linked)) showPay(linked, ''); else show('start');
+  if (REF.test(linked)) showPay(linked, '', ''); else show('start');
   applyLang();
   checkPdfs();
 })();
