@@ -3,10 +3,10 @@
 Meeting-kit material (CONTENT-RULES §1 and §8): the hour-by-hour day lives here, never on the public site.
 `kits/` is in .vercelignore, so nothing in this folder is served by arenaschool.org.
 
-Outputs, next to this file (A4, one page per language):
-  isb-ai-fundamentals-one-pager-{en,cn}.pdf   the sheet Jing Jing attaches to the bilingual email
-  isb-ai-fundamentals-one-pager-{en,cn}.png   a 2x preview of the page (Chromium screenshot of the same render)
-  isb-ai-fundamentals-one-pager-{en,cn}.html  the source the PDF is printed from
+Outputs, next to this file (A4, one page per language; the PDFs Jing Jing attaches to the bilingual email):
+  isb-ai-fundamentals-one-pager-january-2027.pdf
+  学生AI基础营-北京顺义国际学校-2027年1月.pdf
+Working files go to .build/ (gitignored): the HTML each PDF is printed from, and the 2x PNG the ink checks measure.
 
 Reuses tools/one-pager/build.py: its icons, 12-column grid (10mm margins, 4mm gutters), base CSS (Newsreader and Geist,
 navy palette, header band, section heads, closing band). The six existing one-pagers are untouched (this script only
@@ -48,6 +48,8 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'one-pager'))
 import build as OP  # noqa: E402  (the existing one-pager system: icons, grid spans, base CSS)
 
 NAME = 'isb-ai-fundamentals-one-pager'
+PDF = {'en': 'isb-ai-fundamentals-one-pager-january-2027.pdf', 'cn': '学生AI基础营-北京顺义国际学校-2027年1月.pdf'}
+WORK = os.path.join(HERE, '.build')   # gitignored: HTML source and the PNG the ink pass measures
 REL = os.path.relpath(HERE, ROOT).replace(os.sep, '/')
 
 # Lucide icons (ISC) not in tools/lucide_icons.json, same stroke style
@@ -556,10 +558,11 @@ def pdf_pages(path):
 
 
 def render(lang, port, pw, corr, crops=None):
-    base = os.path.join(HERE, '%s-%s' % (NAME, lang))
+    os.makedirs(WORK, exist_ok=True)
+    base = os.path.join(WORK, '%s-%s' % (NAME, lang))
     open(base + '.html', 'w', encoding='utf-8').write(page(lang, corr))
-    url = 'http://127.0.0.1:%d/%s/%s-%s.html' % (port, REL, NAME, lang)
-    args = ['node', '-e', RENDER_JS, url, base + '.pdf', base + '.png'] + ([os.path.join(crops, lang)] if crops else [])
+    url = 'http://127.0.0.1:%d/%s/.build/%s-%s.html' % (port, REL, NAME, lang)
+    args = ['node', '-e', RENDER_JS, url, os.path.join(HERE, PDF[lang]), base + '.png'] + ([os.path.join(crops, lang)] if crops else [])
     out = subprocess.run(args, capture_output=True, text=True, cwd=pw)
     if out.returncode:
         sys.exit(out.stderr)
@@ -579,7 +582,7 @@ def build(lang, port, pw, crops=None):
         for k, (dx, dy) in nudge.items():
             ox, oy = corr.get(k, (0, 0))
             corr[k] = (round(ox + dx, 2), round(oy + dy, 2))
-    pages = pdf_pages(base + '.pdf')
+    pages = pdf_pages(os.path.join(HERE, PDF[lang]))
     ok = (pages == 1 and not r['over'] and not r['inner'] and not r['offgrid'] and not r['clipped'] and not r['edges']
           and r['min'] >= 6.95 and not r['lines'] and not bad)
     print('%s-%s  pages %d | overflow %s %s (slack %spx) | off-grid %s | edges %s | clipped %s | min %spt | ink: %d off before the optical pass, %d after %d render(s) | %s'
