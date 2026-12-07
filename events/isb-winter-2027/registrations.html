@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<!-- Arena team only. Password-gated by /api/isb-registrations (its own password and session, never the Lux one).
+     Every value from a registration is rendered with textContent. -->
+<title>ISB winter registrations · Arena School</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="register.css">
+<link rel="stylesheet" href="registrations.css">
+<script src="registrations.js" defer></script>
+</head>
+<body class="ad">
+<header class="rg-top">
+  <img class="rg-mark" src="/logos/arena/wordmark-navy-1600.png" alt="Arena School" width="1600" height="242">
+  <span class="ad-badge">Team only</span>
+</header>
+<main class="ad-main">
+  <p class="rg-eyebrow">AI Fundamentals for Students · Jan 5 to 8, 2027</p>
+  <h1>Registrations</h1>
+  <p class="ad-lede">Match each deposit by its reference, then update the status. Confirm the seat and send the balance deadline and the parent WeChat group invite by hand.</p>
+
+  <section id="login" class="ad-login">
+    <form id="login-form">
+      <label for="password">Team password</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="200">
+      <button type="submit" class="rg-btn">Sign in</button>
+    </form>
+    <p class="rg-fine">Arena team only. Do not share this password with partners; the Lux results use a different one.</p>
+  </section>
+  <p id="message" class="ad-msg" role="status" aria-live="polite"></p>
+
+  <section id="dashboard" hidden>
+    <div class="ad-toolbar">
+      <button id="refresh" type="button" class="ad-btn">Refresh</button>
+      <button id="export" type="button" class="ad-btn">Export CSV</button>
+      <button id="logout" type="button" class="ad-btn is-quiet">Sign out</button>
+      <span id="updated" class="ad-updated"></span>
+    </div>
+
+    <div class="ad-stats" role="group" aria-label="Filter by status">
+      <button type="button" class="ad-stat" data-filter="all" aria-pressed="true"><strong id="n-all">0</strong><span>All</span></button>
+      <button type="button" class="ad-stat" data-filter="registered" aria-pressed="false"><strong id="n-registered">0</strong><span>Registered</span></button>
+      <button type="button" class="ad-stat" data-filter="deposit" aria-pressed="false"><strong id="n-deposit">0</strong><span>Deposit received</span></button>
+      <button type="button" class="ad-stat" data-filter="paid" aria-pressed="false"><strong id="n-paid">0</strong><span>Paid in full</span></button>
+    </div>
+    <p class="rg-fine" id="split"></p>
+
+    <label class="ad-search-l" for="search">Search reference, names, school or contact</label>
+    <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="ISB-7KQ3, a name, a school…">
+    <p id="shown" class="rg-fine"></p>
+
+    <div class="ad-table-wrap">
+      <table class="ad-table">
+        <thead>
+          <tr>
+            <th scope="col">Reference</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Parent</th>
+            <th scope="col">Contact</th><th scope="col">Student</th><th scope="col">Grade</th><th scope="col">School</th>
+            <th scope="col">ISB</th><th scope="col">Drop-off and pick-up</th><th scope="col">Notes</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="rg-fine">Times are Beijing time. The list refreshes every minute. Exports contain children’s names: keep them inside the Arena team and delete them after the program.</p>
+  </section>
+</main>
+</body>
+</html>

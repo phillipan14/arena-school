@@ -16,8 +16,9 @@ def ver(path):
 
 
 def pages():
+    # Standalone unlisted pages (Lux questionnaire, ISB winter registration) carry their own styles: never stamped.
     out = subprocess.run(['git', 'ls-files', '*.html'], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    return [f for f in out if not re.match(r'(decks|talks|review|case-study-examples|onepager|tools)/', f)]
+    return [f for f in out if not re.match(r'(decks|talks|review|case-study-examples|onepager|tools|zero-to-launch/lux-scholar|events/isb-winter-2027)/', f)]
 
 
 def stamp(m):

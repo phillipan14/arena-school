@@ -3,7 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "test:lux": "node --test tests/lux*.test.js"
+    "test:lux": "node --test tests/lux*.test.js",
+    "test:isb": "node --test tests/isb*.test.js",
+    "test:private": "node --test tests/lux*.test.js tests/isb*.test.js"
   },
   "dependencies": {
     "@vercel/blob": "2.3.0"

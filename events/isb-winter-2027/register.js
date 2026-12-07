@@ -1,0 +1,312 @@
+// ISB winter 2027 registration: language, the three steps (start, form, pay), validation and submission.
+// The reference comes from the server after the registration is stored; it is shown with textContent only.
+(() => {
+  'use strict';
+  const API = '/api/isb-register';
+  const REF = /^ISB-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
+  const $ = s => document.querySelector(s);
+  const form = $('#reg'), panel = $('#panel'), submit = $('#submit'), status = $('#status');
+  const steps = { start: $('#step-start'), form: $('#step-form'), pay: $('#step-pay') };
+  const REQUIRED = ['parentName', 'email', 'contact', 'studentName', 'grade', 'school', 'isbStudent'];
+  const MSG = {
+    required: ['Please fill in this field.', '请填写此项。'],
+    email: ['Please enter a valid email address.', '请填写有效的邮箱地址。'],
+    grade: ['Please choose a grade.', '请选择年级。'],
+    isbStudent: ['Please choose yes or no.', '请选择“是”或“否”。'],
+    pickupNames: ['Please list the adults doing drop-off and pick-up.', '请填写负责接送的成人姓名。'],
+    check: ['Please check the highlighted fields.', '请检查标红的项目。'],
+    network: ['Connection failed. Check your connection and try again. Your answers are still on this page.', '网络连接失败，请检查网络后重试。您填写的内容仍保留在本页。'],
+    server: ['We could not save your registration just now. Please try again. Your answers are still on this page.', '暂时无法保存报名，请稍后重试。您填写的内容仍保留在本页。'],
+    busy: ['Saving…', '正在提交…'],
+    copied: ['Copied', '已复制'],
+    copyFail: ['Press and hold the reference to copy it', '长按编号即可复制'],
+  };
+  const TITLE = ['Register · AI Fundamentals for Students @ International School of Beijing', '报名 · 学生AI基础营 · 北京顺义国际学校'];
+
+  const params = new URLSearchParams(location.search);
+  let lang = params.get('lang') === 'zh' || params.get('lang') === 'en' ? params.get('lang')
+    : /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en';
+  let errors = {};          // field -> [en, zh]
+  let statusMsg = null;     // [en, zh]
+  let busy = false;
+  let reference = '';
+  let submissionId = newId();
+  let copyTimer;
+
+  const pick = pair => pair[lang === 'zh' ? 1 : 0];
+
+  // Text with no awkward breaks: dates, amounts, ranges and references never split, and the last two words
+  // (English) or last four characters (Chinese) stay together, so no line ends with a lone word. DOM only, no HTML.
+  const KEEP = /(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday), )?(?:January|December) \d{1,2}(?: to \d{1,2})?(?:, \d{4})?|\d{4}年\d{1,2}月\d{1,2}日(?:（周.）)?(?:至\d{1,2}日(?:（周.）)?)?|\d{1,2}月\d{1,2}日 周.|(?:Tue|Wed|Thu|Fri) · Jan \d|¥[\d,]+|ISB-[A-Z0-9]{4}|\d{1,2}:\d{2}(?: to |至)\d{1,2}:\d{2}|G?\d{1,2}(?: to |至)G?\d{1,2}|“[^”]{1,24}”|@ \w+/g;
+  const PUNCT = /[\s，。、：；？！（）“”.,:;?!()]/;
+  const segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
+  function setText(el, text) {
+    text = String(text ?? '');
+    // Flex and grid containers would turn each run into its own item, so they keep plain text.
+    if (/flex|grid/.test(getComputedStyle(el).display)) { el.textContent = text; return; }
+    const tail = !el.closest('h1');   // titles break at their own phrase boundary
+    const ranges = [];   // [start, end) runs that must not break inside
+    for (const m of text.matchAll(KEEP)) ranges.push([m.index, m.index + m[0].length]);
+    const cjkShare = (text.match(/[\u3400-\u9fff]/g) || []).length / Math.max(1, text.replace(/\s/g, '').length);
+    if (cjkShare > 0.3) {
+      // Chinese: never break inside a word, and end on at least four characters.
+      const segs = segmenter ? [...segmenter.segment(text)] : [...text].map((s, i) => ({ segment: s, index: i }));
+      for (const s of segs) if (s.segment.length > 1 && /[\u3400-\u9fff]/.test(s.segment)) ranges.push([s.index, s.index + s.segment.length]);
+      if (tail && text.length >= 10) {
+        // The last line carries at least three Chinese characters and four characters overall.
+        let n = 0, cjk = 0, k = segs.length;
+        while (k > 0 && (n < 4 || cjk < 3)) { k--; const chars = [...segs[k].segment]; n += chars.filter(ch => !PUNCT.test(ch)).length; cjk += chars.filter(ch => /[\u3400-\u9fff]/.test(ch)).length; }
+        if (text.length - segs[k].index <= 14) ranges.push([segs[k].index, text.length]);
+      }
+    } else {
+      const words = text.trim().split(/\s+/);
+      if (tail && words.length >= 4) ranges.push([text.lastIndexOf(' ', text.trimEnd().lastIndexOf(' ') - 1) + 1, text.length]);
+    }
+    if (!ranges.length) { el.textContent = text; return; }
+    // Merge overlapping runs; touching runs stay separate so a line may still break between them.
+    ranges.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+    const merged = [];
+    for (const r of ranges) { const last = merged[merged.length - 1]; if (last && r[0] < last[1]) last[1] = Math.max(last[1], r[1]); else merged.push([...r]); }
+    const out = []; let at = 0;
+    for (const [s, e] of merged) {
+      if (s > at) out.push(document.createTextNode(text.slice(at, s)));
+      const span = document.createElement('span'); span.className = 'nw'; span.textContent = text.slice(s, e); out.push(span);
+      at = e;
+    }
+    if (at < text.length) out.push(document.createTextNode(text.slice(at)));
+    el.replaceChildren(...out);
+  }
+  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function reveal(el) {
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+  }
+  function newId() {
+    const bytes = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function syncUrl() {
+    const q = new URLSearchParams(location.search);
+    q.set('lang', lang);
+    if (reference) q.set('ref', reference); else q.delete('ref');
+    try { history.replaceState(null, '', location.pathname + '?' + q.toString() + (reference ? '#pay' : '')); } catch { /* file:// previews */ }
+  }
+
+  function applyLang() {
+    const zh = lang === 'zh';
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.title = pick(TITLE);
+    document.querySelectorAll('[data-en]').forEach(n => { if (n.tagName === 'OPTION') n.textContent = n.dataset[lang]; else setText(n, n.dataset[lang]); });
+    document.querySelectorAll('[data-alt-en]').forEach(n => { n.alt = zh ? n.dataset.altZh : n.dataset.altEn; });
+    document.querySelectorAll('[data-href-en]').forEach(n => { n.setAttribute('href', zh ? n.dataset.hrefZh : n.dataset.hrefEn); });
+    document.querySelectorAll('[data-lang-en]').forEach(n => { n.lang = zh ? n.dataset.langZh : n.dataset.langEn; });
+    syncPdfs();
+    document.querySelectorAll('[data-lang]').forEach(n => n.setAttribute('aria-pressed', String(n.dataset.lang === lang)));
+    renderErrors();
+    if (busy) $('#submit-label').textContent = pick(MSG.busy);
+    clearTimeout(copyTimer); $('#copy').classList.remove('is-done');
+    syncUrl();
+  }
+
+  // Schedule PDFs: hide a link whose file is not published yet, so no parent lands on a 404.
+  const missing = new Set();
+  function syncPdfs() {
+    const links = [$('#pdf-main'), $('#pdf-alt')];
+    links.forEach(a => { a.hidden = missing.has(a.getAttribute('href')); });
+    $('.rg-pdf').hidden = links.every(a => a.hidden);
+  }
+  function checkPdfs() {
+    if (typeof fetch !== 'function') return;
+    for (const url of new Set([...document.querySelectorAll('[data-href-en]')].flatMap(a => [a.dataset.hrefEn, a.dataset.hrefZh]))) {
+      fetch(url, { method: 'HEAD', cache: 'no-store' })
+        .then(r => { if (!r.ok) { missing.add(url); syncPdfs(); } })
+        .catch(() => {});
+    }
+  }
+
+  // Steps
+  function show(step) {
+    for (const [k, el] of Object.entries(steps)) el.hidden = k !== step;
+    panel.classList.toggle('is-start', step === 'start');
+    document.body.classList.toggle('is-pay', step === 'pay');
+  }
+  function openForm() {
+    show('form');
+    reveal(panel);
+    $('#form-title').focus({ preventScroll: true });
+  }
+  function showPay(ref, emailedTo) {
+    reference = ref;
+    $('#ref').textContent = ref;
+    $('#ref-memo').textContent = ref;
+    $('#emailed').hidden = !emailedTo;
+    $('#emailed-to').textContent = emailedTo || '';
+    show('pay');
+    syncUrl();
+  }
+
+  // Validation
+  const field = name => form.elements[name];
+  const wrap = name => (name === 'isbStudent' ? $('#isb-q') : field(name) && field(name).closest('.rg-field'));
+  function values() {
+    const v = {};
+    for (const k of [...REQUIRED, 'pickupNames', 'notes']) v[k] = k === 'isbStudent' ? (form.querySelector('[name=isbStudent]:checked') || {}).value || '' : field(k).value.trim();
+    if (v.isbStudent !== 'no') v.pickupNames = '';
+    return v;
+  }
+  function check(v) {
+    const e = {};
+    for (const k of REQUIRED) if (!v[k]) e[k] = MSG[k === 'grade' || k === 'isbStudent' ? k : 'required'];
+    if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) e.email = MSG.email;
+    if (v.isbStudent === 'no' && !v.pickupNames) e.pickupNames = MSG.pickupNames;
+    return e;
+  }
+  function renderErrors() {
+    for (const name of [...REQUIRED, 'pickupNames']) {
+      const box = wrap(name), msg = errors[name], out = $('#e-' + name);
+      if (!box || !out) continue;
+      box.classList.toggle('is-invalid', Boolean(msg));
+      setText(out, msg ? pick(msg) : '');
+      const inputs = name === 'isbStudent' ? form.querySelectorAll('[name=isbStudent]') : [field(name)];
+      inputs.forEach(i => (msg ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
+    }
+    setText(status, statusMsg ? pick(statusMsg) : '');
+  }
+  function focusFirstError() {
+    const first = [...REQUIRED, 'pickupNames'].find(k => errors[k]);
+    if (!first) return;
+    const target = first === 'isbStudent' ? form.querySelector('[name=isbStudent]') : field(first);
+    if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
+    target.focus({ preventScroll: true });
+  }
+  function syncPickup() {
+    const checked = form.querySelector('[name=isbStudent]:checked');
+    const needed = Boolean(checked && checked.value === 'no');
+    $('#pickup').hidden = !needed;
+    field('pickupNames').disabled = !needed;
+    field('pickupNames').required = needed;
+    form.querySelectorAll('.rg-choice').forEach(l => l.classList.toggle('is-checked', l.querySelector('input').checked));
+    if (!needed) delete errors.pickupNames;
+  }
+
+  function setBusy(on) {
+    busy = on;
+    submit.disabled = on;
+    submit.setAttribute('aria-busy', String(on));
+    $('#submit-label').textContent = on ? pick(MSG.busy) : $('#submit-label').dataset[lang];
+    document.querySelectorAll('[data-lang]').forEach(n => { n.disabled = on; });
+  }
+
+  function subscribe(email) {
+    // README: every form with an email also joins Arena Notes (quiet: no welcome email, no Slack ping).
+    try {
+      fetch('/api/subscribe', {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, role: 'parent', lang, source: 'register: isb-winter-2027', page: location.pathname, quiet: true }),
+      }).catch(() => {});
+    } catch { /* never blocks registration */ }
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (busy) return;
+    const v = values();
+    errors = check(v); statusMsg = null;
+    if (Object.keys(errors).length) { statusMsg = MSG.check; renderErrors(); focusFirstError(); return; }
+    renderErrors();
+    setBusy(true);
+    try {
+      let res, out = {};
+      try {
+        res = await fetch(API, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+          body: JSON.stringify({ ...v, lang, submissionId, website: form.elements.website.value }),
+        });
+      } catch { statusMsg = MSG.network; return; }
+      try { out = await res.json(); } catch { out = {}; }
+      if (!res.ok || !out.ok || !REF.test(out.reference || '')) {
+        const pair = out.error ? [out.error, out.errorZh || out.error] : MSG.server;
+        if (out.field && wrap(out.field)) { errors[out.field] = pair; statusMsg = MSG.check; focusFirstError(); }
+        else statusMsg = pair;
+        return;
+      }
+      subscribe(v.email);
+      submissionId = newId();
+      showPay(out.reference, out.emailed ? v.email : '');
+      reveal(panel);
+      $('#pay-title').focus({ preventScroll: true });
+    } finally {
+      setBusy(false);
+      renderErrors();
+      if (statusMsg && statusMsg !== MSG.check) status.focus();
+    }
+  }
+
+  async function copyRef() {
+    const btn = $('#copy'), label = $('#copy-label');
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(reference); ok = true; } } catch { ok = false; }
+    if (!ok) {
+      try {
+        const range = document.createRange(); range.selectNodeContents($('#ref'));
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        ok = document.execCommand('copy');
+      } catch { ok = false; }
+    }
+    setText(label, pick(ok ? MSG.copied : MSG.copyFail));
+    btn.classList.toggle('is-done', ok);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { label.textContent = label.dataset[lang]; btn.classList.remove('is-done'); }, 2600);
+  }
+
+  function selectTab(tab, focus) {
+    document.querySelectorAll('.rg-tabs [role=tab]').forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+
+  // Wire up
+  document.querySelectorAll('[data-lang]').forEach(n => n.addEventListener('click', () => { if (n.dataset.lang !== lang) { lang = n.dataset.lang; applyLang(); } }));
+  $('#start').addEventListener('click', openForm);
+  form.addEventListener('submit', onSubmit);
+  // Radios and selects fire `change` (and `input` in newer browsers); handle both, idempotently.
+  function onEdit(e) {
+    const name = e.target.name;
+    if (name === 'isbStudent') syncPickup();
+    if (errors[name]) { delete errors[name]; if (!Object.keys(errors).length && statusMsg === MSG.check) statusMsg = null; renderErrors(); }
+  }
+  form.addEventListener('input', onEdit);
+  form.addEventListener('change', onEdit);
+  $('#copy').addEventListener('click', copyRef);
+  const tabs = [...document.querySelectorAll('.rg-tabs [role=tab]')];
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(t));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      selectTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+    });
+  });
+  $('#again').addEventListener('click', e => {
+    e.preventDefault();
+    // A sibling: keep the parent's details, clear the student's.
+    for (const k of ['studentName', 'grade', 'notes']) field(k).value = '';
+    reference = ''; errors = {}; statusMsg = null;
+    show('form'); renderErrors(); syncUrl();
+    reveal(panel);
+    $('#form-title').focus({ preventScroll: true });
+  });
+
+  selectTab(/AlipayClient/i.test(navigator.userAgent) ? $('#tab-alipay') : $('#tab-wechat'));
+  syncPickup();
+  const linked = (params.get('ref') || '').toUpperCase();
+  if (REF.test(linked)) showPay(linked, ''); else show('start');
+  applyLang();
+  checkPdfs();
+})();

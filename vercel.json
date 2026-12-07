@@ -235,6 +235,44 @@
           "value": "attachment; filename=\"$1.vcf\""
         }
       ]
+    },
+    {
+      "source": "/events/isb-winter-2027/register",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/events/isb-winter-2027/registrations",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -245,6 +283,14 @@
     {
       "source": "/api/lux-results",
       "destination": "https://arena-lux-private-service.vercel.app/api/lux-results"
+    },
+    {
+      "source": "/api/isb-register",
+      "destination": "https://arena-lux-private-service.vercel.app/api/isb-register"
+    },
+    {
+      "source": "/api/isb-registrations",
+      "destination": "https://arena-lux-private-service.vercel.app/api/isb-registrations"
     }
   ]
 }
