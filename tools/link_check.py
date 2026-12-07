@@ -15,6 +15,9 @@ SKIP = {'decks', 'talks', 'node_modules', '.git', '.ds-sync', '.design-sync', 'c
 ATTR = re.compile(r'\s(?:href|src)="([^"]+)"')
 # script hooks, not targets: newsletter.js opens the signup sheet on #nl, phone.js opens the menu on #ph-menu
 RUNTIME = {'#nl', '#ph-menu'}
+# Files on their way from another branch: reported as PENDING (not broken) until they exist. Remove each entry once
+# its file lands. The ISB schedule PDFs come from kit/isb-winter-2027-onepager; register.js hides the link meanwhile.
+PENDING = {'/events/isb-winter-2027/schedule-en.pdf', '/events/isb-winter-2027/schedule-cn.pdf'}
 
 
 def site_pages():
@@ -39,7 +42,7 @@ def resolves(path):
 
 
 def main():
-    broken = []
+    broken, pending = [], []
     pages = sorted(site_pages())
     for page in pages:
         s = open(os.path.join(ROOT, page), encoding='utf-8').read()
@@ -56,11 +59,13 @@ def main():
                 continue
             if url.startswith('/'):
                 if not resolves(url):
-                    broken.append((page, url))
+                    (pending if url in PENDING else broken).append((page, url))
             else:  # relative to the page
                 base = os.path.dirname(page)
                 if not resolves('/' + os.path.normpath(os.path.join(base, url)).replace(os.sep, '/')):
                     broken.append((page, url))
+    for page, url in pending:
+        print('PENDING %-39s %s' % (page, url))
     for page, url in broken:
         print('BROKEN %-40s %s' % (page, url))
     print('%d pages checked, %d broken internal links' % (len(pages), len(broken)))
