@@ -77,7 +77,7 @@ html[lang="zh-CN"] .rg-t2 { display: block; }
 html[lang="zh-CN"] .rg-h3 { letter-spacing: .04em; font-size: 13px; }
 
 /* The four days: the one-pager's timetable. A time column, one column per day; lunch and the end of the day span
-   all four. Demo day (day 4) is navy. Narrow screens scroll it sideways with the time column pinned. */
+   all four. Day 4 (launch and present) is navy. Narrow screens scroll it sideways with the time column pinned. */
 .rg-days-lede { color: var(--pro-soft); font-size: 15px; margin-bottom: var(--space-4); max-width: 64ch; }
 .rg-tt-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .rg-tt-wrap:focus-visible { outline-offset: 2px; }

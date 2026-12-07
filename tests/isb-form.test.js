@@ -63,7 +63,7 @@ test('The four days show the one-pager timetable in both languages, with nothing
     const dom = page('?lang=' + lang), d = dom.window.document;
     const t = d.querySelector('.rg-tt');
     assert.deepEqual([...t.querySelectorAll('thead th b')].map(n => n.textContent),
-      lang === 'en' ? ['Choose', 'Interview and build', 'Test and design', 'Demo day'] : ['选定项目', '访谈与第一版', '试用与设计', '路演日']);
+      lang === 'en' ? ['Choose', 'Interview and build', 'Test and design', 'Launch and present'] : ['选定项目', '访谈与第一版', '试用与设计', '上线与展示']);
     assert.deepEqual([...t.querySelectorAll('tbody th b')].map(n => n.textContent), ['9:00', '9:45', '12:00', '13:00', '16:15', '17:00']);
     for (const tr of t.querySelectorAll('tbody tr')) {
       const cells = [...tr.querySelectorAll('td')];
