@@ -53,9 +53,35 @@ test('Language follows ?lang, then the browser, and the toggle keeps answers', (
   dom = page(); d = dom.window.document;
   assert.equal(d.documentElement.lang, 'en');
   assert.match(d.querySelector('.rg-fee dd').textContent, /¥12,000.*¥6,000 deposit/);
-  assert.equal(d.querySelectorAll('.rg-days li').length, 4);
+  assert.equal(d.querySelectorAll('.rg-tt thead th').length, 4);
   assert(d.querySelectorAll('.rg-faq details').length <= 5);
   dom.window.close();
+});
+
+test('The four days show the one-pager timetable in both languages, with nothing to tap', () => {
+  for (const lang of ['en', 'zh']) {
+    const dom = page('?lang=' + lang), d = dom.window.document;
+    const t = d.querySelector('.rg-tt');
+    assert.deepEqual([...t.querySelectorAll('thead th b')].map(n => n.textContent),
+      lang === 'en' ? ['Choose', 'Interview and build', 'Test and design', 'Demo day'] : ['选定项目', '访谈与第一版', '试用与设计', '路演日']);
+    assert.deepEqual([...t.querySelectorAll('tbody th b')].map(n => n.textContent), ['9:00', '9:45', '12:00', '13:00', '16:15', '17:00']);
+    for (const tr of t.querySelectorAll('tbody tr')) {
+      const cells = [...tr.querySelectorAll('td')];
+      const spans = cells.reduce((n, c) => n + (c.colSpan || 1), 0);
+      assert.equal(spans, 4, tr.className);
+      for (const c of cells) assert(c.textContent.trim(), tr.className + ' cell is filled');
+    }
+    assert.match(t.querySelector('tr.lesson td').textContent, lang === 'en' ? /^What makes a project worth making$/ : /^什么样的项目值得做$/);
+    assert.match(t.querySelector('td.final').textContent, lang === 'en' ? /^14:00Students present, and families are welcome\.$/ : /^14:00学生上台展示项目，欢迎家长到场。$/);
+    assert.match(t.querySelector('tr.lunch td').textContent, lang === 'en' ? /Until 13:00/ : /到13:00结束/);
+    assert.equal(t.querySelectorAll('a, button, [tabindex]').length, 0);
+    assert.doesNotMatch(t.textContent, /[{}]/, 'phrase marks are never shown');
+    if (lang === 'zh') {
+      const runs = [...t.querySelectorAll('.nw')].map(n => n.textContent);
+      for (const phrase of ['为谁而做、', '解决什么问题、', '第一版做什么。', '选一件自己在意的事：']) assert(runs.some(r => r.includes(phrase)), phrase);
+    }
+    dom.window.close();
+  }
 });
 
 test('The register button opens the form; drop-off and pick-up names are required only for non-ISB students', async () => {

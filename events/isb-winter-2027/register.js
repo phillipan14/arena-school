@@ -56,12 +56,24 @@
   const segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
   // A payment note (ISB-[name]-1) stays on one line. A long one may wrap only between the name's words, with
   // "ISB-" kept on the first word and "-1" on the last; `split` is the length from which that is allowed.
+  // Chinese copy may mark its phrases as {…}{…} (as the one-pager does): each phrase stays on one line, and the
+  // braces are never shown.
   function setText(el, text, { split = 32 } = {}) {
     text = String(text ?? '');
+    const groups = [];
+    if (/[{}]/.test(text)) {
+      let plain = '';
+      for (const part of text.split(/([{}])/)) {
+        if (part === '{') groups.push([plain.length, plain.length]);
+        else if (part === '}') { if (groups.length) groups[groups.length - 1][1] = plain.length; }
+        else plain += part;
+      }
+      text = plain;
+    }
     // Flex and grid containers would turn each run into its own item, so they keep plain text.
     if (/flex|grid/.test(getComputedStyle(el).display)) { el.textContent = text; return; }
     const tail = !el.closest('h1');   // titles break at their own phrase boundary
-    const ranges = [];   // [start, end) runs that must not break inside
+    const ranges = groups.filter(([s, e]) => e > s);   // [start, end) runs that must not break inside
     for (const m of text.matchAll(KEEP)) {
       const s = m.index, e = s + m[0].length;
       if (m[0].startsWith('ISB-') && m[0].length >= split && m[0].includes(' ')) ranges.push([s, s + m[0].indexOf(' ')], [s + m[0].lastIndexOf(' ') + 1, e]);
