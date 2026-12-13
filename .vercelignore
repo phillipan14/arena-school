@@ -1,4 +1,45 @@
+# Files Vercel must NOT serve on arenaschool.org.
+# The site deploys from the repo root with no output directory, so every
+# tracked file not listed here is public. Patterns follow .gitignore rules:
+# a leading "/" anchors to the repo root (so /tools/ does not hit logos/tools/).
+# Kept on purpose: package.json + package-lock.json (api/ function deps),
+# vercel.json, manifest.json, card/*.vcf, case-study-examples/*.txt (Next
+# payloads), talks/*/build/tools.json + changes.txt (fetched by the live board).
+
+# Internal docs at the root: briefs, logs, rules, handoffs, README.
+/*.md
+
+# Deck and talk build sources (Python builders, notes, research, kits).
 decks/*/src
-decks/2026-10-isb-parent-coffee/src
-phone/*.md
-.claude
+talks/*/README.md
+talks/*/*.py
+
+# Mobile build partials; tools/phone_build.py compiles them into /phone.css and /phone.js.
+/phone/
+
+# Build, audit and lint scripts, one-pager drafts, design-review screenshots.
+/tools/
+/review/
+
+# Tests and the helper they and tools/lux-digest.js share (no api/ function imports it).
+/tests/
+/lib/
+
+# Private Lux/ISB service: its own Vercel project, deployed with --cwd services/lux-api.
+/services/
+
+# Photos banned by the content rules and no longer used on any page
+# (tools/photo_rules.py): prize cheques showing amounts and, on pilot-check,
+# the students' handwritten names; pilot-classroom.jpg shows another org's name.
+/photos/pilot-check.jpg
+/photos/mix/pilot-check-*
+/photos/isb-winners.jpg
+/photos/isb-hq/isb-winners-*
+/photos/pilot-classroom.jpg
+
+# Build-time nav/footer partials, CI workflows, agent config, git metadata.
+/partials/
+/.github/
+/.claude/
+/.gitattributes
+/.gitignore
