@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 if [ "$1" = "--check" ]; then
   python3 tools/site_nav.py --check
   python3 tools/site_nav.py --report | tail -1
-  for t in hero_markup pro_markup phone_markup approach_page past_talks recording_page data_section fluency_section; do
+  for t in hero_markup pro_markup phone_markup approach_page past_talks recording_page data_section fluency_section lang_markup; do
     r=$(python3 tools/$t.py --check | tail -1); echo "$t: $r"
     echo "$r" | grep -q "Would change 0" || { echo "FAIL: $t not converged"; exit 1; }
   done
@@ -26,4 +26,5 @@ else
   python3 tools/phone_markup.py | tail -1
   python3 tools/newsletter_markup.py | tail -1
   python3 tools/pro_markup.py | tail -1
+  python3 tools/lang_markup.py | tail -1
 fi

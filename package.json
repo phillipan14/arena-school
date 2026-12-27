@@ -5,6 +5,7 @@
   "scripts": {
     "test:lux": "node --test tests/lux*.test.js",
     "test:isb": "node --test tests/isb*.test.js",
+    "test:lang": "node --test tests/lang-default.test.js",
     "test:private": "node --test tests/lux*.test.js tests/isb*.test.js"
   },
   "dependencies": {

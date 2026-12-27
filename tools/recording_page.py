@@ -18,6 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import lang_markup  # noqa: E402
 import site_nav  # noqa: E402
 
 DIR = 'talks/2026-10-isb-parent-coffee'
@@ -166,7 +167,7 @@ def page(lang):
             % (c['lang'], c['jj'], c['title'], c['desc'], '-cn' if cn else '', '<link rel="stylesheet" href="/fonts/zh/zh.css?v=2">\n' if cn else '', css))
     s = (head + '<body class="no-ticker pg el pg-recording">\n<nav class="nav" id="nav"></nav>\n' + body +
          '<footer class="footer"></footer>\n' + js + phone_foot(cn) + '</body>\n</html>\n')
-    return site_nav.build(rel, s)
+    return lang_markup.apply(rel, site_nav.build(rel, s))
 
 
 if __name__ == '__main__':

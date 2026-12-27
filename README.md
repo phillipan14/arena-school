@@ -38,6 +38,13 @@ Shared: `styles.css` (all styling), `motion.js` (animations), `photos/`, `logos/
 - Favicons, app icons (`icons/`), `favicon.ico`, `favicon.svg` and `og-image.png` are all generated from the same seal. Keep them in sync if the seal changes.
 - Partner and credential logos stay in `logos/` (`orgs/`, `tools/`, `lux/`, institution SVGs).
 
+## Language on arrival
+The site opens in the visitor's language: Chinese if the first Chinese or English entry in their browser's language list is Chinese, otherwise English. An EN/中文 click is remembered (localStorage `arena.lang`) and wins from then on. It only acts on arrival from outside the site.
+- `tools/lang_markup.py` writes the inline script and the hreflang tags; it runs last in `sh tools/build.sh`. Its header lists the pages left out and why. Test: `npm run test:lang` (needs a Chromium, see the top of `tests/lang-default.test.js`).
+- **To send a link that must open in one language, add `?lang=zh` or `?lang=en`** and use that language's page, e.g. `arenaschool.org/mentorship-cn?lang=zh`. Without it, a `-cn` link opens in English on an English phone.
+- It is off on `localhost` and `127.0.0.1`, so local previews and audits show the page you asked for. Audits of the live site should use `?lang=`.
+- New noindex pages are left out unless added to `UNLISTED_OK`.
+
 ## House rules (please keep)
 - **Edit EN and CN together** — every content change should land in both versions of a page.
 - **No em dashes** anywhere, English or Chinese. Use commas, colons, or 、·。
