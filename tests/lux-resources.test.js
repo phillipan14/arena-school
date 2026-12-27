@@ -2,8 +2,8 @@ const { test } = require('node:test'), assert = require('node:assert/strict');
 const store = require('../services/lux-api/lib/lux-resources-store');
 const page = f => ({ file: f, links: [{ href: 'https://secret.example' }], copies: [], text: 'page words' });
 const manifest = { days: [
-  { day: 1, date: '2026-12-27', docs: [{ id: 'one', title: { en: 'One' }, about: { en: 'A' }, pages: [page('pages/one/1.webp')] }] },
-  { day: 2, date: '2026-12-28', docs: [{ id: 'two', title: { en: 'Two' }, about: { en: 'B' }, pages: [page('pages/two/1.webp')] }] },
+  { day: 1, date: '2026-12-27', docs: [{ id: 'one', title: { en: 'One' }, about: { en: 'A' }, pages: { en: [page('pages/one/1.webp')], zh: [page('pages/one/zh-1.webp')] } }, { id: 'one-slides', kind: 'slides', title: { en: 'Deck' }, pages: { en: [page('pages/deck/1.webp')] } }] },
+  { day: 2, date: '2026-12-28', docs: [{ id: 'two', title: { en: 'Two' }, about: { en: 'B' }, pages: { en: [page('pages/two/1.webp')] } }] },
 ] };
 let reads;
 async function call(query = {}, { state = { open: [1] }, method = 'GET', viewer = true } = {}) {
@@ -34,3 +34,14 @@ test('If the open/locked state is missing or broken, nothing opens', async () =>
   assert.equal((await call({ doc: 'one' }, { state: {} })).code, 403); assert.equal((await call({ doc: 'one' }, { state: { open: ['1'] } })).code, 403);
 });
 test('Only GET is allowed', async () => assert.equal((await call({}, { method: 'POST' })).code, 405));
+test('Chinese is served when it exists, English otherwise', async () => {
+  assert.equal((await call({ doc: 'one', lang: 'zh' })).data.lang, 'zh'); await call({ doc: 'one', lang: 'zh', page: '1' }); assert.deepEqual(reads, ['pages/one/zh-1.webp']);
+  for (const lang of ['en', 'fr', '__proto__', ['zh'], undefined]) assert.equal((await call({ doc: 'one', lang })).data.lang, 'en');
+  assert.equal((await call({ doc: 'one-slides', lang: 'zh' }, { state: { open: [1], slides: [1] } })).data.lang, 'en');
+});
+test('Slides stay hidden and shut until they are opened, even on an open day', async () => {
+  assert.deepEqual((await call()).data.days[0].slides, []); assert.doesNotMatch(JSON.stringify((await call()).data), /Deck/);
+  assert.equal((await call({ doc: 'one-slides' })).code, 403);
+  const open = { state: { open: [], slides: [1] } }; assert.equal((await call({ doc: 'one-slides' }, open)).code, 200); assert.equal((await call({ doc: 'one' }, open)).code, 403);
+  assert.equal((await call({}, open)).data.days[0].slides[0].id, 'one-slides');
+});
