@@ -1,6 +1,6 @@
-# Private service: Lux winter questionnaire and ISB winter registrations
+# Private service: Lux winter questionnaire, Lux bootcamp resources and ISB winter registrations
 
-This Vercel project (`arena-lux-private-service`) holds two private flows. Each has its own password, session secret and cookie, so access to one never opens the other: the Lux results may be shared with the partner, the ISB registrations are for the Arena team only. Both use `lib/session-auth.js`.
+This Vercel project (`arena-lux-private-service`) holds two private flows and the bootcamp resources. Each private flow has its own password, session secret and cookie, so access to one never opens the other: the Lux results may be shared with the partner, the ISB registrations are for the Arena team only. Both use `lib/session-auth.js`.
 
 ## Lux winter questionnaire
 
@@ -20,6 +20,12 @@ The GitHub workflow `lux-digest.yml` runs daily at 09:00 UTC and sends every thi
 `npm run test:lux` at the repository root covers access control, session expiry, language switching, skip logic, selection limits, safe answer rendering, and digest cadence. Verify both API rewrites after deployment. Never put a password, storage credential, or student answer in a public source file.
 
 Counts are submissions and distinct self-reported names, not verified unique students. Nonrespondent tracking requires a cohort roster. The results page exports all records for offline comparison.
+
+## Lux bootcamp resources
+
+`/zero-to-launch/lux-scholar/resources` lists the handouts by day. `GET /api/lux-resources` reads them from their own private Blob store (`LUX_RESOURCES_READ_WRITE_TOKEN`, store `arena-lux-resources`). A locked day returns only its titles: no page, text or link leaves the server, and if the open/locked state can't be read, nothing opens. Guides and slides are shown as page images, never as a PDF, in Chinese or English to match the page's toggle. A day's slides open separately (`open 2 slides`) and aren't listed until then. That makes copying harder, not impossible: anyone can still take a screenshot.
+
+Open or lock a day with `node tools/lux-resources.js open 2` or `lock 2` (no deploy needed), check with `status`, upload with `publish DIR`. The handouts and the script that makes the page images are private and must never be committed here. Tests: `npm run test:lux`.
 
 ## ISB winter 2027 registrations
 
