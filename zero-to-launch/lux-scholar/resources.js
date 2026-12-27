@@ -30,13 +30,13 @@
     else $('doc-title').textContent = current.title[lang];
     if (!days) return;
     $('days').replaceChildren(...days.map(d => {
-      const s = el('section', 'day' + (d.open ? '' : ' locked')), h = el('header'), list = el('ul', 'docs');
+      const s = el('section', 'day' + (d.open || d.docs.some(x => x.open) ? '' : ' locked')), h = el('header'), list = el('ul', 'docs');
       h.append(el('h2', '', t.day(d.day)), el('p', 'date', date(d.date)));
       for (const x of d.docs) {
-        const li = el('li'), card = el(d.open ? 'button' : 'div', 'doc'), words = el('span');
+        const open = x.open ?? d.open, li = el('li'), card = el(open ? 'button' : 'div', open ? 'doc' : 'doc shut'), words = el('span');
         words.append(el('b', '', x.title[lang]), el('span', '', x.about[lang]));
-        card.append(words, d.open ? icon(el('span', 'go', t.view), ARROW) : icon(el('span', 'go', t.locked), LOCK));
-        if (d.open) { card.type = 'button'; card.addEventListener('click', () => { listScroll = scrollY; location.hash = x.id; }); }
+        card.append(words, open ? icon(el('span', 'go', t.view), ARROW) : icon(el('span', 'go', t.locked), LOCK));
+        if (open) { card.type = 'button'; card.addEventListener('click', () => { listScroll = scrollY; location.hash = x.id; }); }
         li.append(card); list.append(li);
       }
       if (!d.docs.length) { const e = icon(el('li', 'empty'), LOCK); e.append(t.soon); list.append(e); }

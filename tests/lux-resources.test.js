@@ -45,3 +45,9 @@ test('Slides stay hidden and shut until they are opened, even on an open day', a
   const open = { state: { open: [], slides: [1] } }; assert.equal((await call({ doc: 'one-slides' }, open)).code, 200); assert.equal((await call({ doc: 'one' }, open)).code, 403);
   assert.equal((await call({}, open)).data.days[0].slides[0].id, 'one-slides');
 });
+test('One guide can open before the rest of its day', async () => {
+  const early = { state: { open: [], docs: ['two', 'one-slides'] } }, r = await call({}, early);
+  assert.deepEqual(r.data.days.map(d => d.open), [false, false]); assert.deepEqual(r.data.days.map(d => d.docs[0].open), [false, true]);
+  assert.equal((await call({ doc: 'two' }, early)).code, 200); assert.equal((await call({ doc: 'two', page: '1' }, early)).code, 200);
+  assert.equal((await call({ doc: 'one' }, early)).code, 403); assert.equal((await call({ doc: 'one-slides' }, early)).code, 403);
+});
