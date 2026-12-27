@@ -103,8 +103,8 @@
       }
       for (const c of p.copies) {
         const b = icon(el('button', 'copy'), COPY); b.type = 'button'; b.style.top = c.box[1] * 100 + '%';
-        // Two boxes side by side: the left one's button sits just above its right edge, off the text.
-        if (c.box[0] + c.box[2] < .7) { b.style.right = 'auto'; b.style.left = `calc(${(c.box[0] + c.box[2]) * 100}% - 6.4cqw)`; b.style.translate = '0 -104%'; }
+        // Two boxes side by side: the left one's button is small and sits inside its empty right end.
+        if (c.box[0] + c.box[2] < .7) { b.classList.add('in'); b.style.right = `${(1 - c.box[0] - c.box[2]) * 100 + .4}%`; b.style.height = c.box[3] * 100 + '%'; }
         b.setAttribute('aria-label', T[lang].copy); b.title = T[lang].copy; b.addEventListener('click', () => copy(c.text)); box.append(b);
       }
       return box;
