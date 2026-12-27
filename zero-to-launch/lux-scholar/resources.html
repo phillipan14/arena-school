@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="color-scheme" content="only light">
+<title>Bootcamp resources | Lux Scholar × Arena School</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/fonts/zh/zh.css?v=2">
+<link rel="stylesheet" href="resources.css">
+<script src="resources.js" defer></script>
+</head>
+<body>
+<div id="home">
+  <header class="top">
+    <div class="logos"><img class="lux" src="/logos/lux/lux-navy-transparent.png" alt="Lux Scholar"><span class="rule"></span><img class="arena" src="/logos/arena/wordmark-navy-1600.png" alt="Arena School"></div>
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="zh" aria-pressed="false">中文</button></div>
+  </header>
+  <main>
+    <h1 data-t="h1">Bootcamp resources</h1>
+    <p class="lede" data-t="lede">Guides and assignments for the AI Product Bootcamp, one day at a time.</p>
+    <p id="message" role="status" data-t="loading">Loading…</p>
+    <div id="days"></div>
+  </main>
+  <footer>Lux Scholar × Arena School</footer>
+</div>
+<div id="viewer" hidden>
+  <header class="bar"><button type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-t="back">All resources</span></button><h2 id="doc-title" tabindex="-1"></h2><span id="count"></span></header>
+  <div id="pages"></div>
+  <p id="viewer-message" role="status"></p>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Please turn on JavaScript to view the bootcamp resources.</noscript>
+</body>
+</html>
