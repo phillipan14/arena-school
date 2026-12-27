@@ -25,7 +25,7 @@ Counts are submissions and distinct self-reported names, not verified unique stu
 
 `/zero-to-launch/lux-scholar/resources` lists the handouts by day. `GET /api/lux-resources` reads them from their own private Blob store (`LUX_RESOURCES_READ_WRITE_TOKEN`, store `arena-lux-resources`). A locked day returns only its titles: no page, text or link leaves the server, and if the open/locked state can't be read, nothing opens. Guides and slides are shown as page images, never as a PDF, in Chinese or English to match the page's toggle. A day's slides open separately (`open 2 slides`) and aren't listed until then. That makes copying harder, not impossible: anyone can still take a screenshot.
 
-Open or lock a day with `node tools/lux-resources.js open 2` or `lock 2` (no deploy needed), check with `status`, upload with `publish DIR`. The handouts and the script that makes the page images are private and must never be committed here. Tests: `npm run test:lux`.
+Open or lock a day with `node tools/lux-resources.js open 2` or `lock 2` (no deploy needed). To open one guide before the rest of its day, name it: `open interview-guide`. Locking the day locks it again. Check with `status`, upload with `publish DIR`. The handouts and the script that makes the page images are private and must never be committed here. Tests: `npm run test:lux`.
 
 ## ISB winter 2027 registrations
 

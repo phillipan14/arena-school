@@ -2,6 +2,7 @@
 //   GET ?                        days, titles and which are open
 //   GET ?doc=ID&lang=zh          page shapes, links and copyable prompts (open days only; English if there is no Chinese)
 //   GET ?doc=ID&lang=zh&page=N   one page image (open days only, and only when asked for by the viewer)
+// One guide can open before the rest of its day (state.docs).
 // A day's slides open separately from its guides, and aren't mentioned until they do.
 const store = require('../lib/lux-resources-store');
 module.exports = async function handler(req, res) {
@@ -12,12 +13,12 @@ module.exports = async function handler(req, res) {
   try { [manifest, state] = await Promise.all([store.readManifest(), store.readState()]); }
   catch { return res.status(503).json({ ok: false }); }   // never guess: no state means nothing is open
   const has = (list, day) => Array.isArray(list) && list.includes(day);
-  const isOpen = (day, doc) => has(doc.kind === 'slides' ? state.slides : state.open, day);
+  const isOpen = (day, doc) => doc.kind === 'slides' ? has(state.slides, day) : has(state.open, day) || has(state.docs, doc.id);
   const { doc: id, page, lang } = req.query || {};
   if (id === undefined) {
     return res.status(200).json({ ok: true, days: manifest.days.map(d => ({
       day: d.day, date: d.date, open: has(state.open, d.day),
-      docs: d.docs.filter(x => x.kind !== 'slides').map(x => ({ id: x.id, title: x.title, about: x.about })),
+      docs: d.docs.filter(x => x.kind !== 'slides').map(x => ({ id: x.id, title: x.title, about: x.about, open: isOpen(d.day, x) })),
       slides: d.docs.filter(x => x.kind === 'slides' && isOpen(d.day, x)).map(x => ({ id: x.id, title: x.title })),
     })) });
   }
