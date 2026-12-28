@@ -23,14 +23,15 @@
 <link rel="shortcut icon" href="/favicon.ico?v=3">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <script>
-/* Pick the language before first paint: ?lang= → saved choice → browser language. */
+/* Pick the language before first paint: ?lang= → saved choice (arena.lang, shared with the site) → first zh/en browser language. */
 (function(){
   var l = null, d = document.documentElement;
   try { var q = (location.search.match(/[?&]lang=(zh|en)/) || [])[1]; if (q) l = q; } catch (e) {}
-  if (!l) { try { l = localStorage.getItem('arena-talk-lang'); } catch (e) {} }
+  if (!l) { try { l = localStorage.getItem('arena.lang') || localStorage.getItem('arena-talk-lang'); } catch (e) {} }
   if (l !== 'zh' && l !== 'en') {
-    var n = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    l = /^zh/i.test(n) ? 'zh' : 'en';
+    var n = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    l = 'en';
+    for (var i = 0; i < n.length; i++) { var m = /^(en|zh)(?![a-z])/i.exec(n[i]); if (m) { l = m[1].toLowerCase(); break; } }
   }
   d.setAttribute('data-l', l);
   d.lang = l === 'zh' ? 'zh-CN' : 'en';
@@ -410,7 +411,7 @@ html[data-l="en"] .pk-en small,html[data-l="zh"] .pk-cn small{color:#C9D6F2}
     var pri = l === 'zh' ? '.b-cn' : '.b-en', sec = l === 'zh' ? '.b-en' : '.b-cn';
     document.querySelector(pri).className = 'btn pri ' + pri.slice(1);
     document.querySelector(sec).className = 'btn gh ' + sec.slice(1);
-    if (save) { try { localStorage.setItem('arena-talk-lang', l); } catch (e) {} }
+    if (save) { try { localStorage.setItem('arena.lang', l); localStorage.setItem('arena-talk-lang', l); } catch (e) {} }
   }
   apply(d.getAttribute('data-l') === 'zh' ? 'zh' : 'en', false);
   var bs = document.querySelectorAll('.lang button');

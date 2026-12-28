@@ -32,8 +32,16 @@
   const TITLE = ['Register · AI Fundamentals for Students @ International School of Beijing', '报名 · 学生AI基础营 · 北京顺义国际学校'];
 
   const params = new URLSearchParams(location.search);
-  let lang = params.get('lang') === 'zh' || params.get('lang') === 'en' ? params.get('lang')
-    : /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en';
+  // ?lang=, then the language chosen on any page of the site (tools/lang_markup.py), then the first zh/en browser language.
+  const LANG_KEY = 'arena.lang';
+  const isLang = l => l === 'zh' || l === 'en';
+  function savedLang() { try { return localStorage.getItem(LANG_KEY); } catch { return null; } }
+  function browserLang() {
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    const hit = Array.from(list, l => /^(en|zh)(?![a-z])/i.exec(l)).find(Boolean);
+    return hit ? hit[1].toLowerCase() : 'en';
+  }
+  let lang = [params.get('lang'), savedLang()].find(isLang) || browserLang();
   let errors = {};          // field -> [en, zh]
   let statusMsg = null;     // [en, zh]
   let busy = false;
@@ -403,7 +411,7 @@
   }
 
   // Wire up
-  document.querySelectorAll('[data-lang]').forEach(n => n.addEventListener('click', () => { if (n.dataset.lang !== lang) { lang = n.dataset.lang; applyLang(); } }));
+  document.querySelectorAll('[data-lang]').forEach(n => n.addEventListener('click', () => { try { localStorage.setItem(LANG_KEY, n.dataset.lang); } catch { /* storage blocked */ } if (n.dataset.lang !== lang) { lang = n.dataset.lang; applyLang(); } }));
   $('#start').addEventListener('click', openForm);
   form.addEventListener('submit', onSubmit);
   // Radios and selects fire `change` (and `input` in newer browsers); handle both, idempotently.
