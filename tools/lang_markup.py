@@ -1,14 +1,15 @@
 """Open the site in the visitor's language: an inline <script data-lang> on every EN/CN page, plus hreflang tags.
 
-How the language is chosen, before first paint (REDIRECT below):
-  1. ?lang=en or ?lang=zh in the address (use it to share a link that must stay in one language)
+A link to a Chinese page always opens in Chinese: -cn pages never redirect. Only English pages do, because their addresses
+are also the site's plain ones (arenaschool.org, /about). There the language is chosen before first paint (REDIRECT below):
+  1. ?lang=en or ?lang=zh in the address (use ?lang=en to share a link that must stay in English)
   2. the last EN/中文 toggle click, kept in localStorage "arena.lang"
   3. the first Chinese or English entry in navigator.languages (any zh variant is Chinese)
   4. English
 It acts only when somebody arrives from outside the site: never on a click inside it, Back, or a reload, never in an
 iframe, never for crawlers and link-preview bots, and never on localhost (so audits and previews see the page asked for).
 
-Which pages: a page moves to its twin only if both files exist here at build time. Left out on purpose: FORMS below,
+Which pages: an English page moves to its twin only if both files exist here at build time. Left out on purpose: FORMS below,
 and every noindex page not in UNLISTED_OK (enrollment, payment, recording and any private page added later). Pages left
 out still remember a toggle click. decks/, talks/ and zero-to-launch/lux-scholar/ are not touched, except the pages with
 the site header (site_nav.INCLUDE). hreflang goes on indexable pairs that have canonical tags; x-default is English.
@@ -43,7 +44,7 @@ REDIRECT = ('var L=location,n=navigator,u=(n.userAgent||"").replace(/cubot/ig,""
             'if(!v)try{v=localStorage.getItem(K)}catch(x){}'
             'if(v!=="en"&&v!=="zh"){v="en";a=n.languages&&n.languages.length?n.languages:[n.language||""];'
             'for(i=0;i<a.length;i++)if(m=/^(en|zh)(?![a-z])/i.exec(a[i])){v=m[1].toLowerCase();break}}'
-            'if(v!=="%(own)s"){var h=d.documentElement;h.style.display="none";setTimeout(function(){h.style.display=""},1e4);L.replace("%(to)s"+L.search+L.hash)}')
+            'if(v==="zh"){var h=d.documentElement;h.style.display="none";setTimeout(function(){h.style.display=""},1e4);L.replace("%(to)s"+L.search+L.hash)}')
 
 SCRIPT_RX = re.compile(r'<script data-lang>.*?</script>\n', re.S)
 ALT_RX = re.compile(r'<link rel="alternate" hreflang="[^"]*"[^>]*>\n')
@@ -73,9 +74,8 @@ def apply(rel, s):
     noindex = bool(NOINDEX_RX.search(s) or NOINDEX_RX.search(other))
 
     js = 'var K="arena.lang";' + TOGGLE
-    if paired and base not in FORMS and (not noindex or base in UNLISTED_OK):
-        to = '/' if twin == 'index.html' else '/' + twin[:-5]
-        js += REDIRECT.replace('%(own)s', 'zh' if cn else 'en').replace('%(to)s', to)
+    if paired and not cn and base not in FORMS and (not noindex or base in UNLISTED_OK):
+        js += REDIRECT.replace('%(to)s', '/' + twin[:-5])
     s = SCRIPT_RX.sub('', s)
     m = CHARSET_RX.search(s)
     if not m:

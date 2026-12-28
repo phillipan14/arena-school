@@ -72,24 +72,27 @@ async function visitor(languages, { ua = UA, blocked = false, bare = false } = {
 async function settle(page) {
   let u;
   do { u = page.url(); await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(60); } while (page.url() !== u);
-  assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).display), 'none', 'the page is visible: ' + u);
+  const shown = () => page.evaluate(() => getComputedStyle(document.documentElement).display);
+  // on a busy machine a navigation can still start here: wait for it, then look again
+  const display = await shown().catch(async e => { if (!/context was destroyed/.test(e.message)) throw e; await page.waitForLoadState('domcontentloaded'); return shown(); });
+  assert.notEqual(display, 'none', 'the page is visible: ' + u);
 }
 async function open(page, url) { await page.goto(url.startsWith('http') ? url : SITE + url, { waitUntil: 'commit' }).catch(e => { if (!/interrupted|ERR_ABORTED/.test(e.message)) throw e; }); await settle(page); }
 async function toggle(page, to) { await page.locator('.lang-switch a, a.lg').filter({ hasText: to }).first().evaluate(a => a.click()); await page.waitForTimeout(100); await settle(page); }
 const T = (name, fn) => test(name, { skip, timeout: 600000 }, fn);
 
 for (const [languages, want] of [[['zh-CN'], 'zh'], [['zh-TW'], 'zh'], [['en-US'], 'en'], [['fr-FR'], 'en'], [['fr-FR', 'zh-CN'], 'zh'], [['en-US', 'zh-CN'], 'en']]) {
-  T(`every pair opens in ${want} for [${languages}]`, async () => {
+  T(`English addresses open in ${want}, Chinese ones stay Chinese, for [${languages}]`, async () => {
     const page = await visitor(languages, { bare: true });
     await open(page, OUT);
     assert.deepEqual(await page.evaluate(() => navigator.languages.slice()), languages);
     for (const p of PAIRS) for (const from of [en(p), zh(p)]) {
-      const right = want === 'zh' ? zh(p) : en(p);
+      const right = want === 'zh' || from === zh(p) ? zh(p) : en(p);
       await open(page, OUT);   // the same address and #hash twice in a row would not load anything
       page.docs.length = 0;
       await open(page, from + '?utm_source=x&a=%E4%B8%AD#faq');
       assert.equal(page.at(), right + '?utm_source=x&a=%E4%B8%AD#faq');
-      assert.equal(await page.lang(), want === 'zh' ? 'zh-CN' : 'en');
+      assert.equal(await page.lang(), right === zh(p) ? 'zh-CN' : 'en');
       assert.equal(page.docs.length, from === right ? 1 : 2, 'one redirect at most: ' + from);
     }
     for (const p of LEFT_OUT) for (const from of [en(p), zh(p)]) { await open(page, from); assert.equal(page.at(), from); }
@@ -103,8 +106,10 @@ T('the toggle wins from then on, both ways, on every pair', async () => {
     const page = await visitor(['zh-CN']);
     await open(page, en(p)); assert.equal(page.at(), zh(p));
     await toggle(page, 'EN'); assert.equal(page.at(), en(p));
-    await open(page, OUT); await open(page, zh('about')); assert.equal(page.at(), '/about', 'EN is remembered');
-    await open(page, zh(p)); assert.equal(page.at(), en(p));
+    await open(page, OUT); await open(page, en('about')); assert.equal(page.at(), '/about', 'EN is remembered');
+    await open(page, zh(p)); assert.equal(page.at(), zh(p), 'a Chinese link stays Chinese');
+    await open(page, en('about')); assert.equal(page.at(), '/about', 'and does not change what is remembered');
+    await open(page, en(p));
     await toggle(page, '中文'); assert.equal(page.at(), zh(p));
     await open(page, en('about')); assert.equal(page.at(), '/about-cn', '中文 is remembered');
     await page.context().close();
@@ -164,15 +169,15 @@ T('WeChat follows the phone, and remembers the toggle', async () => {
   for (const ua of [WECHAT, WECHAT_ANDROID]) {
     const page = await visitor(['zh-CN', 'en-US'], { ua, bare: true });
     for (const p of PAIRS) { await open(page, en(p) + '?from=singlemessage#faq'); assert.equal(page.at(), zh(p) + '?from=singlemessage#faq'); }
-    await toggle(page, 'EN'); await open(page, '/index-cn'); assert.equal(page.at(), '/');
+    await toggle(page, 'EN'); await open(page, '/index-cn'); assert.equal(page.at(), '/index-cn'); await open(page, '/'); assert.equal(page.at(), '/');
     await page.context().close();
   }
 });
 
 T('?lang= keeps a shared link in one language', async () => {
-  const page = await visitor(['en-US']);
-  await open(page, '/mentorship-cn?lang=zh'); assert.equal(page.at(), '/mentorship-cn?lang=zh');
-  await open(page, '/mentorship-cn'); assert.equal(page.at(), '/mentorship', 'and is not remembered');
+  const page = await visitor(['zh-CN']);
+  await open(page, '/mentorship?lang=en'); assert.equal(page.at(), '/mentorship?lang=en');
+  await open(page, '/mentorship'); assert.equal(page.at(), '/mentorship-cn', 'and is not remembered');
   await page.context().close();
 });
 
@@ -218,7 +223,7 @@ T('pages that switch in place share the choice', async () => {
   await open(page, '/about'); assert.equal(page.at(), '/about-cn');
   await open(page, at.register); assert.equal(await page.lang(), 'zh-CN');
   await page.locator('[data-lang=en]').first().evaluate(b => b.click());
-  await open(page, '/about-cn'); assert.equal(page.at(), '/about');
+  await open(page, '/about'); assert.equal(page.at(), '/about');
   await page.context().close();
   const shut = await visitor(['fr-FR', 'zh-CN'], { blocked: true });
   for (const url of Object.values(at)) { await open(shut, url); assert.equal(await shut.lang(), 'zh-CN', url); }
