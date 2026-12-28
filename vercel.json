@@ -237,6 +237,19 @@
       ]
     },
     {
+      "source": "/zero-to-launch/lux-scholar/resources",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
       "source": "/events/isb-winter-2027/register",
       "headers": [
         {
@@ -283,6 +296,10 @@
     {
       "source": "/api/lux-results",
       "destination": "https://arena-lux-private-service.vercel.app/api/lux-results"
+    },
+    {
+      "source": "/api/lux-resources",
+      "destination": "https://arena-lux-private-service.vercel.app/api/lux-resources"
     },
     {
       "source": "/api/isb-register",
